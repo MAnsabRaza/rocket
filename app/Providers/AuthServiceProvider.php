@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Models\Api\CourseForumAnswer;
 use App\Models\VendorAbility;
+use App\Models\FlinkISO\Record;
 use App\Models\Webinar;
 use App\Models\CourseForum;
 use App\Models\Section;
 use App\Policies\CourseForumAnswerPolicy;
 use App\Policies\CourseForumPolicy;
 use App\Policies\VendorAbilityPolicy;
+use App\Policies\RecordPolicy;
 use App\Policies\WebinarPolicy;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +30,7 @@ class AuthServiceProvider extends ServiceProvider
         CourseForumAnswer::class => CourseForumAnswerPolicy::class ,
         Webinar::class => WebinarPolicy::class,
          VendorAbility::class => VendorAbilityPolicy::class,
+        Record::class => RecordPolicy::class,
     ];
 
     /**
