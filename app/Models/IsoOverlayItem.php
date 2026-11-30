@@ -17,6 +17,7 @@ class IsoOverlayItem extends Model
     protected $casts = [
         'label' => 'array',
         'data' => 'array',
+        'library_snapshot' => 'array',
         'sort_order' => 'integer',
     ];
 

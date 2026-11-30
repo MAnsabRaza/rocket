@@ -9,7 +9,7 @@
             <form method="post" action="{{ route('admin.iso_content.reimport') }}" class="d-inline">
                 @csrf
                 <button class="btn btn-icon icon-left btn-warning" onclick="return confirm('{{ trans('iso_content.reimport_confirm') }}')">
-                    <i class="fas fa-sync-alt"></i> {{ trans('iso_content.reimport') }}
+                    <i class="fas fa-sync-alt"></i> {{ trans('iso_content.reimport_preserving') }}
                 </button>
             </form>
             <form method="post" action="{{ route('admin.iso_content.reimport') }}" class="d-inline">
@@ -19,6 +19,16 @@
                     <i class="fas fa-search"></i> {{ trans('iso_content.dry_run') }}
                 </button>
             </form>
+            @can('admin_iso_content_replace')
+            <form method="post" action="{{ route('admin.iso_content.reimport') }}" class="d-inline mt-2">
+                @csrf
+                <input type="hidden" name="replace_customized" value="1">
+                <input type="text" name="replace_reason" class="form-control d-inline-block" style="max-width: 320px" minlength="12" maxlength="500" required placeholder="{{ trans('iso_content.replace_reason') }}">
+                <button class="btn btn-icon icon-left btn-danger" onclick="return confirm('{{ trans('iso_content.replace_confirm') }}')">
+                    <i class="fas fa-exclamation-triangle"></i> {{ trans('iso_content.replace_customized') }}
+                </button>
+            </form>
+            @endcan
             <form method="post" action="{{ route('admin.iso_content.rollback') }}" class="d-inline">
                 @csrf
                 <button class="btn btn-icon icon-left btn-danger" onclick="return confirm('{{ trans('iso_content.rollback_confirm') }}')">
@@ -36,13 +46,25 @@
     <div class="alert alert-info">
         <strong>{{ trans('iso_content.dry_run_report') }}</strong>
         @foreach(session('iso_dry_run') as $mod => $data)
-            @if(is_array($data) && isset($data['conflicts']))
+            @if($mod !== 'overlay_sync' && is_array($data) && isset($data['conflicts']))
                 <div><strong>{{ $mod }}</strong>: created {{ $data['created'] ?? 0 }}, updated {{ $data['updated'] ?? 0 }}, skipped {{ $data['skipped'] ?? 0 }}, conflicts {{ count($data['conflicts'] ?? []) }}</div>
                 @if(!empty($data['conflicts']))
                     <ul>@foreach($data['conflicts'] as $c)<li>{{ $c }}</li>@endforeach</ul>
                 @endif
+                @foreach($data['conflict_details'] ?? [] as $detail)
+                    <div>{{ $detail['technical_key'] ?? $detail['key'] ?? '-' }} — {{ trans('iso_content.changed_fields') }}: {{ implode(', ', $detail['changed_fields'] ?? []) }} — {{ $detail['action'] ?? '' }}</div>
+                @endforeach
             @endif
         @endforeach
+        @if(!empty(session('iso_dry_run.overlay_sync')))
+            @php
+                $overlaySync = session('iso_dry_run.overlay_sync');
+            @endphp
+            <div><strong>{{ trans('iso_content.overlay_customizations') }}</strong>: {{ count($overlaySync['conflicts'] ?? []) }} {{ trans('iso_content.conflicts') }}, {{ $overlaySync['would_add'] ?? 0 }} {{ trans('iso_content.missing_default_links') }}</div>
+            @foreach($overlaySync['conflicts'] ?? [] as $conflict)
+                <div>{{ $conflict['key'] }} — {{ trans('iso_content.changed_fields') }}: {{ implode(', ', $conflict['changed_fields'] ?? []) }} — {{ $conflict['action'] }}</div>
+            @endforeach
+        @endif
     </div>
 @endif
 
@@ -50,9 +72,30 @@
     <div class="alert alert-success">
         <strong>{{ trans('iso_content.last_import_report') }}</strong>
         @foreach(session('iso_last_report') as $mod => $data)
-            @if(is_array($data) && isset($data['conflicts']))
+            @if($mod !== 'overlay_sync' && is_array($data) && isset($data['conflicts']))
                 <div><strong>{{ $mod }}</strong>: created {{ $data['created'] ?? 0 }}, updated {{ $data['updated'] ?? 0 }}, skipped {{ $data['skipped'] ?? 0 }}, conflicts {{ count($data['conflicts'] ?? []) }}</div>
+                @foreach($data['conflict_details'] ?? [] as $detail)
+                    <div>{{ $detail['technical_key'] ?? $detail['key'] ?? '-' }} — {{ trans('iso_content.changed_fields') }}: {{ implode(', ', $detail['changed_fields'] ?? []) }} — {{ $detail['action'] ?? '' }}</div>
+                @endforeach
             @endif
+        @endforeach
+        @if(!empty(session('iso_last_report.overlay_sync')))
+            @php
+                $overlaySync = session('iso_last_report.overlay_sync');
+            @endphp
+            <div><strong>{{ trans('iso_content.overlay_customizations') }}</strong>: {{ $overlaySync['added'] ?? 0 }} {{ trans('iso_content.links_added') }}, {{ count($overlaySync['conflicts'] ?? []) }} {{ trans('iso_content.conflicts') }}</div>
+            @foreach($overlaySync['conflicts'] ?? [] as $conflict)
+                <div>{{ $conflict['key'] }} — {{ trans('iso_content.changed_fields') }}: {{ implode(', ', $conflict['changed_fields'] ?? []) }} — {{ $conflict['action'] }}</div>
+            @endforeach
+        @endif
+    </div>
+@endif
+
+@if(session('iso_rollback_conflicts'))
+    <div class="alert alert-warning">
+        <strong>{{ trans('iso_content.rollback_conflicts') }}</strong>
+        @foreach(session('iso_rollback_conflicts') as $conflict)
+            <div>{{ $conflict['module'] ?? 'record' }} — {{ $conflict['technical_key'] ?? ($conflict['item_id'] ?? '-') }} — {{ $conflict['reason'] ?? 'conflict' }}</div>
         @endforeach
     </div>
 @endif

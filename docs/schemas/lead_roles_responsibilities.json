@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flinkiso:m11:lead_roles_responsibilities:1.0.0",
+  "title": "Leadership Roles and Responsibilities",
+  "description": "One row per leadership role, its responsibility, authority and reporting line (ISO 9001:2026 clause 5.3).",
+  "type": "array",
+  "minItems": 0,
+  "maxItems": 1000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "role_title",
+      "responsibility",
+      "authority"
+    ],
+    "properties": {
+      "role_id": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "role_title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "responsibility": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "authority": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "reports_to": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "process": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "deputy": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "effective_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "review_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      }
+    }
+  }
+}

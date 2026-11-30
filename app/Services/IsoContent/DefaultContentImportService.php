@@ -24,7 +24,7 @@ class DefaultContentImportService
     /**
      * Master import method. Runs all modules in a single transaction.
      */
-    public function importAll(?int $userId = null, bool $dryRun = false, bool $preserve = false): ImportReport
+    public function importAll(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false): ImportReport
     {
         $report = new ImportReport();
         $report->dryRun = $dryRun;
@@ -32,15 +32,13 @@ class DefaultContentImportService
             $report->batchId = (string) \Illuminate\Support\Str::uuid();
         }
 
-        $runner = function () use ($userId, $report, $dryRun, $preserve) {
-            $report->workflows  = $this->importWorkflows($userId, $dryRun, $preserve);
-            $report->checklists = $this->importChecklists($userId, $dryRun, $preserve);
-            $report->kpis       = $this->importKpis($userId, $dryRun, $preserve);
-            $report->risks      = $this->importRisks($userId, $dryRun, $preserve);
-            $report->forms      = $this->importForms($userId, $dryRun, $preserve);
-            if (!$dryRun) {
-                $report->overlay = $this->ensureDefaultOverlay($userId);
-            }
+        $runner = function () use ($userId, $report, $dryRun, $replaceCustomized) {
+            $report->workflows  = $this->importWorkflows($userId, $dryRun, $replaceCustomized, $report->batchId);
+            $report->checklists = $this->importChecklists($userId, $dryRun, $replaceCustomized, $report->batchId);
+            $report->kpis       = $this->importKpis($userId, $dryRun, $replaceCustomized, $report->batchId);
+            $report->risks      = $this->importRisks($userId, $dryRun, $replaceCustomized, $report->batchId);
+            $report->forms      = $this->importForms($userId, $dryRun, $replaceCustomized, $report->batchId);
+            $report->overlay = $this->ensureDefaultOverlay($userId, $dryRun, $report);
         };
 
         if ($dryRun) {
@@ -54,63 +52,60 @@ class DefaultContentImportService
     }
 
     // ────────────────────────────────────────────────────────────────
-    // Module Importers (Idempotent via updateOrCreate)
+    // Module Importers (idempotent; customized rows are preserved by default)
     // ────────────────────────────────────────────────────────────────
 
-    public function importWorkflows(?int $userId = null, bool $dryRun = false, bool $preserve = false): ModuleReport
+    public function importWorkflows(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?string $batchId = null): ModuleReport
     {
         $rows = $this->load('workflows');
-        $rep  = new ModuleReport('workflows', count($rows));
+        $rep  = new ModuleReport('workflows', count($rows), $batchId);
 
         foreach ($rows as $row) {
-            $r = $this->saveWorkflow($row, $userId, $dryRun, $preserve, $rep);
-            if ($r === null) {
-                // dry run or created-tracking handled inside
-            }
+            $this->saveWorkflow($row, $userId, $dryRun, $replaceCustomized, $rep);
         }
         return $rep;
     }
 
-    public function importChecklists(?int $userId = null, bool $dryRun = false, bool $preserve = false): ModuleReport
+    public function importChecklists(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?string $batchId = null): ModuleReport
     {
         $rows = $this->load('checklists');
-        $rep  = new ModuleReport('checklists', count($rows));
+        $rep  = new ModuleReport('checklists', count($rows), $batchId);
 
         foreach ($rows as $row) {
-            $this->saveChecklist($row, $userId, $dryRun, $preserve, $rep);
+            $this->saveChecklist($row, $userId, $dryRun, $replaceCustomized, $rep);
         }
         return $rep;
     }
 
-    public function importKpis(?int $userId = null, bool $dryRun = false, bool $preserve = false): ModuleReport
+    public function importKpis(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?string $batchId = null): ModuleReport
     {
         $rows = $this->load('kpis');
-        $rep  = new ModuleReport('kpis', count($rows));
+        $rep  = new ModuleReport('kpis', count($rows), $batchId);
 
         foreach ($rows as $row) {
-            $this->saveKpi($row, $userId, $dryRun, $preserve, $rep);
+            $this->saveKpi($row, $userId, $dryRun, $replaceCustomized, $rep);
         }
         return $rep;
     }
 
-    public function importRisks(?int $userId = null, bool $dryRun = false, bool $preserve = false): ModuleReport
+    public function importRisks(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?string $batchId = null): ModuleReport
     {
         $rows = $this->load('risks');
-        $rep  = new ModuleReport('risks', count($rows));
+        $rep  = new ModuleReport('risks', count($rows), $batchId);
 
         foreach ($rows as $row) {
-            $this->saveRisk($row, $userId, $dryRun, $preserve, $rep);
+            $this->saveRisk($row, $userId, $dryRun, $replaceCustomized, $rep);
         }
         return $rep;
     }
 
-    public function importForms(?int $userId = null, bool $dryRun = false, bool $preserve = false): ModuleReport
+    public function importForms(?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?string $batchId = null): ModuleReport
     {
         $rows = $this->load('forms');
-        $rep  = new ModuleReport('forms', count($rows));
+        $rep  = new ModuleReport('forms', count($rows), $batchId);
 
         foreach ($rows as $row) {
-            $this->saveForm($row, $userId, $dryRun, $preserve, $rep);
+            $this->saveForm($row, $userId, $dryRun, $replaceCustomized, $rep);
         }
         return $rep;
     }
@@ -119,21 +114,21 @@ class DefaultContentImportService
     // Save Methods (Used by Seeder & Admin Edit Screens)
     // ────────────────────────────────────────────────────────────────
 
-    public function importRow(string $type, array $row, ?int $userId = null): string
+    public function importRow(string $type, array $row, ?int $userId = null, bool $replaceCustomized = false): string
     {
         $model = match ($type) {
-            'workflows' => $this->saveWorkflow($row, $userId),
-            'checklists' => $this->saveChecklist($row, $userId),
-            'kpis' => $this->saveKpi($row, $userId),
-            'risks' => $this->saveRisk($row, $userId),
-            'forms' => $this->saveForm($row, $userId),
+            'workflows' => $this->saveWorkflow($row, $userId, false, $replaceCustomized),
+            'checklists' => $this->saveChecklist($row, $userId, false, $replaceCustomized),
+            'kpis' => $this->saveKpi($row, $userId, false, $replaceCustomized),
+            'risks' => $this->saveRisk($row, $userId, false, $replaceCustomized),
+            'forms' => $this->saveForm($row, $userId, false, $replaceCustomized),
             default => throw new \InvalidArgumentException("Unsupported ISO content type: {$type}"),
         };
 
         return $model->technical_key;
     }
 
-    public function saveWorkflow(array $row, ?int $userId = null, bool $dryRun = false, bool $preserve = false, ?ModuleReport $report = null): ?IsoContentWorkflow
+    public function saveWorkflow(array $row, ?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?ModuleReport $report = null): ?IsoContentWorkflow
     {
         $this->validateRequired($row, ['technical_key', 'category', 'name', 'states', 'transitions']);
         $this->validateTechnicalKey($row['technical_key']);
@@ -141,10 +136,10 @@ class DefaultContentImportService
         $this->validateStatesTransitions($row);
 
         $keys = ['category', 'name', 'description', 'states', 'transitions', 'roles', 'settings', 'is_active'];
-        return $this->syncRecord(IsoContentWorkflow::class, $row, $keys, $userId, $dryRun, $preserve, $report);
+        return $this->syncRecord(IsoContentWorkflow::class, $row, $keys, $userId, $dryRun, $replaceCustomized, $report);
     }
 
-    public function saveChecklist(array $row, ?int $userId = null, bool $dryRun = false, bool $preserve = false, ?ModuleReport $report = null): ?IsoContentChecklist
+    public function saveChecklist(array $row, ?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?ModuleReport $report = null): ?IsoContentChecklist
     {
         $this->validateRequired($row, ['technical_key', 'name', 'schema']);
         $this->validateTechnicalKey($row['technical_key']);
@@ -152,10 +147,10 @@ class DefaultContentImportService
         $this->validateChecklistSchema($row['schema']);
 
         $keys = ['standard_ref', 'name', 'description', 'schema', 'scoring', 'is_active'];
-        return $this->syncRecord(IsoContentChecklist::class, $row, $keys, $userId, $dryRun, $preserve, $report);
+        return $this->syncRecord(IsoContentChecklist::class, $row, $keys, $userId, $dryRun, $replaceCustomized, $report);
     }
 
-    public function saveKpi(array $row, ?int $userId = null, bool $dryRun = false, bool $preserve = false, ?ModuleReport $report = null): ?IsoContentKpi
+    public function saveKpi(array $row, ?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?ModuleReport $report = null): ?IsoContentKpi
     {
         $this->validateRequired($row, ['technical_key', 'category', 'name', 'formula', 'unit', 'thresholds']);
         $this->validateTechnicalKey($row['technical_key']);
@@ -164,10 +159,10 @@ class DefaultContentImportService
         $this->validateThresholds($row['thresholds']);
 
         $keys = ['category', 'name', 'description', 'clause_ref', 'formula', 'unit', 'frequency', 'calculation', 'thresholds', 'roles', 'source', 'is_active'];
-        return $this->syncRecord(IsoContentKpi::class, $row, $keys, $userId, $dryRun, $preserve, $report);
+        return $this->syncRecord(IsoContentKpi::class, $row, $keys, $userId, $dryRun, $replaceCustomized, $report);
     }
 
-    public function saveRisk(array $row, ?int $userId = null, bool $dryRun = false, bool $preserve = false, ?ModuleReport $report = null): ?IsoContentRisk
+    public function saveRisk(array $row, ?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?ModuleReport $report = null): ?IsoContentRisk
     {
         $this->validateRequired($row, ['technical_key', 'category', 'name']);
         $this->validateTechnicalKey($row['technical_key']);
@@ -175,10 +170,10 @@ class DefaultContentImportService
         $this->validateRiskScales($row);
 
         $keys = ['category', 'name', 'description', 'causes', 'consequences', 'default_probability', 'default_impact', 'probability_scale', 'impact_scale', 'scoring_rule', 'levels', 'residual', 'mitigations', 'controls', 'is_active'];
-        return $this->syncRecord(IsoContentRisk::class, $row, $keys, $userId, $dryRun, $preserve, $report);
+        return $this->syncRecord(IsoContentRisk::class, $row, $keys, $userId, $dryRun, $replaceCustomized, $report);
     }
 
-    public function saveForm(array $row, ?int $userId = null, bool $dryRun = false, bool $preserve = false, ?ModuleReport $report = null): ?IsoContentForm
+    public function saveForm(array $row, ?int $userId = null, bool $dryRun = false, bool $replaceCustomized = false, ?ModuleReport $report = null): ?IsoContentForm
     {
         $this->validateRequired($row, ['technical_key', 'category', 'name', 'schema']);
         $this->validateTechnicalKey($row['technical_key']);
@@ -186,7 +181,7 @@ class DefaultContentImportService
         $this->validateFormSchema($row['schema']);
 
         $keys = ['category', 'name', 'description', 'schema', 'approval', 'is_active'];
-        return $this->syncRecord(IsoContentForm::class, $row, $keys, $userId, $dryRun, $preserve, $report);
+        return $this->syncRecord(IsoContentForm::class, $row, $keys, $userId, $dryRun, $replaceCustomized, $report);
     }
 
     /**
@@ -194,17 +189,18 @@ class DefaultContentImportService
      *
      * - New rows are created.
      * - Identical rows are skipped (no write).
-     * - Changed rows: snapshot the current row into version_history, bump version,
-     *   then overwrite (unless $preserve is true, in which case the row is kept
-     *   and reported as a conflict).
+     * - Changed rows are preserved by default and reported as conflicts.
+     * - Replacement is opt-in; before replacement the current active row is
+     *   snapshotted into version_history and the report records changed fields.
      * - In dry-run mode nothing is written; conflicts are still reported.
      */
-    private function syncRecord(string $class, array $row, array $keys, ?int $userId, bool $dryRun, bool $preserve, ?ModuleReport $report): ?\Illuminate\Database\Eloquent\Model
+    private function syncRecord(string $class, array $row, array $keys, ?int $userId, bool $dryRun, bool $replaceCustomized, ?ModuleReport $report): ?\Illuminate\Database\Eloquent\Model
     {
         $technicalKey = $row['technical_key'];
         $existing = $class::where('technical_key', $technicalKey)->first();
 
-        $incoming = Arr::only($row, $keys) + ['updated_by' => $userId];
+        $content = Arr::only($row, $keys);
+        $incoming = $content + ['updated_by' => $userId];
 
         if (!$existing) {
             if ($dryRun) {
@@ -212,36 +208,57 @@ class DefaultContentImportService
                 return null;
             }
             $record = $class::create(array_merge(['technical_key' => $technicalKey, 'version' => (int) ($row['version'] ?? 1)], $incoming));
-            if ($report) { $report->created++; $report->createdKeys[] = $technicalKey; }
+            if ($report) {
+                $report->created++;
+                $report->createdKeys[] = $technicalKey;
+                if ($report->batchId) {
+                    $after = $record->fresh()->getAttributes();
+                    $report->mutations[] = ['operation' => 'created', 'technical_key' => $technicalKey, 'id' => $record->getKey(), 'after' => $after, 'after_hash' => $this->stateHash($after)];
+                }
+            }
             return $record;
         }
 
-        // Compare current vs incoming (excluding version, which we manage).
-        $current = Arr::only($existing->toArray(), array_keys($incoming));
-        $differs = $this->rowsDiffer($current, $incoming);
+        // Compare only imported business content. updated_by is audit metadata,
+        // not a customization conflict and must not cause a false replacement.
+        $current = Arr::only($existing->toArray(), $keys);
+        $changedFields = $this->changedFields($current, $content);
+        $differs = $changedFields !== [];
 
         if (!$differs) {
             if ($report) { $report->skipped++; }
             return $existing;
         }
 
-        if ($report) { $report->conflicts[] = $technicalKey; }
+        if ($report) {
+            $report->conflicts[] = $technicalKey;
+            $report->conflictDetails[] = [
+                'technical_key' => $technicalKey,
+                'changed_fields' => $changedFields,
+                'action' => $dryRun ? ($replaceCustomized ? 'would_replace' : 'would_preserve') : ($replaceCustomized ? 'replaced' : 'preserved'),
+            ];
+        }
 
         if ($dryRun) {
             return $existing;
         }
 
-        if ($preserve) {
-            if ($report) { $report->skipped++; }
+        if (!$replaceCustomized) {
+            if ($report) {
+                $report->skipped++;
+                $report->preservedKeys[] = $technicalKey;
+            }
             return $existing;
         }
 
-        // Snapshot current row into version_history before overwriting.
+        // Keep an exact, batch-tagged database snapshot for guarded rollback.
+        $before = $existing->getAttributes();
         $history = $existing->version_history ?? [];
         $history[] = [
             'version'  => $existing->version,
             'saved_at' => now()->toIso8601String(),
             'saved_by' => $userId,
+            'import_batch_id' => $report?->batchId,
             'data'     => Arr::except($existing->toArray(), ['version_history', 'created_at', 'updated_at', 'deleted_at']),
         ];
         $existing->forceFill(['version_history' => $history])->saveQuietly();
@@ -250,9 +267,17 @@ class DefaultContentImportService
         $existing->refresh();
 
         $existing->fill($incoming)->save();
-        if ($report) { $report->updated++; }
+        if ($report) {
+            $report->updated++;
+            $report->replacedKeys[] = $technicalKey;
+        }
 
-        return $existing->fresh();
+        $updated = $existing->fresh();
+        if ($report?->batchId) {
+            $after = $updated->getAttributes();
+            $report->mutations[] = ['operation' => 'updated', 'technical_key' => $technicalKey, 'id' => $updated->getKey(), 'before' => $before, 'after' => $after, 'after_hash' => $this->stateHash($after)];
+        }
+        return $updated;
     }
 
     /**
@@ -262,8 +287,11 @@ class DefaultContentImportService
      * - Rows that were updated are restored from their last version_history snapshot
      *   and their version is decremented.
      */
-    public function rollbackImport(ImportReport $report, ?int $userId = null): void
+    public function rollbackImport(ImportReport $report, ?int $userId = null): array
     {
+        if ($report->dryRun || !$report->batchId) {
+            throw new \InvalidArgumentException('Only a real import with a batch identifier can be rolled back.');
+        }
         $pairs = [
             'workflows'  => IsoContentWorkflow::class,
             'checklists' => IsoContentChecklist::class,
@@ -272,46 +300,68 @@ class DefaultContentImportService
             'forms'      => IsoContentForm::class,
         ];
 
-        DB::transaction(function () use ($report, $pairs, $userId) {
+        $conflicts = DB::transaction(function () use ($report, $pairs, $userId) {
+            $conflicts = $this->rollbackOverlay($report);
             foreach ($pairs as $prop => $class) {
                 $mr = $report->{$prop};
                 if (!$mr instanceof ModuleReport) continue;
-
-                foreach ($mr->createdKeys as $key) {
-                    $row = $class::where('technical_key', $key)->first();
-                    if ($row) $row->delete();
+                if ($mr->batchId !== $report->batchId) {
+                    $conflicts[] = ['module' => $prop, 'reason' => 'module_batch_mismatch'];
+                    continue;
                 }
 
-                foreach ($mr->conflicts as $key) {
-                    $row = $class::where('technical_key', $key)->first();
-                    if (!$row) continue;
-                    $history = $row->version_history ?? [];
-                    if (empty($history)) continue;
-                    $last = array_pop($history);
-                    $data = $last['data'] ?? null;
-                    if (!is_array($data)) continue;
-                    $data = Arr::except($data, ['id', 'technical_key', 'version', 'version_history', 'created_at', 'updated_at', 'deleted_at']);
-                    $row->forceFill(array_merge($data, ['version_history' => $history]))->saveQuietly();
-                    if ($row->version > 1) $row->decrement('version');
+                foreach (array_reverse($mr->mutations) as $mutation) {
+                    $row = $class::withTrashed()->find($mutation['id'] ?? null);
+                    if (!$row) {
+                        $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'record_missing'];
+                        continue;
+                    }
+                    $current = $row->getAttributes();
+                    if (!hash_equals((string) ($mutation['after_hash'] ?? ''), $this->stateHash($current))) {
+                        $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'record_changed_after_import'];
+                        continue;
+                    }
+
+                    if (($mutation['operation'] ?? null) === 'updated') {
+                        $before = $mutation['before'] ?? null;
+                        if (!is_array($before)) {
+                            $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'batch_snapshot_missing'];
+                            continue;
+                        }
+                        DB::table($row->getTable())->where('id', $row->getKey())->update(Arr::except($before, ['id']));
+                    } elseif (($mutation['operation'] ?? null) === 'created') {
+                        $referenced = IsoOverlayItem::query()->where('ref_table', $row->getTable())->where('ref_id', (string) $row->getKey())->exists();
+                        if ($referenced) {
+                            $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'record_referenced_by_overlay'];
+                            continue;
+                        }
+                        if (method_exists($row, 'trashed') && $row->trashed()) continue;
+                        $row->delete();
+                    }
                 }
             }
+            return $conflicts;
         });
 
-        Log::info('Default ISO content import rolled back', ['batch_id' => $report->batchId]);
+        Log::info('Default ISO content import rolled back', ['batch_id' => $report->batchId, 'conflicts' => $conflicts]);
+        return $conflicts;
     }
 
-    private function rowsDiffer(array $a, array $b): bool
+    private function stateHash(array $state): string
     {
-        foreach (array_keys($b) as $k) {
-            $va = array_key_exists($k, $a) ? $a[$k] : null;
-            $vb = $b[$k];
-            if (is_array($va) || is_array($vb)) {
-                if ($this->canonicalJson($va) !== $this->canonicalJson($vb)) return true;
-            } else {
-                if ($va !== $vb) return true;
+        return hash('sha256', $this->canonicalJson($state));
+    }
+
+    private function changedFields(array $current, array $incoming): array
+    {
+        $changed = [];
+        foreach ($incoming as $key => $value) {
+            $old = array_key_exists($key, $current) ? $current[$key] : null;
+            if ($this->canonicalJson($old) !== $this->canonicalJson($value)) {
+                $changed[] = $key;
             }
         }
-        return false;
+        return $changed;
     }
 
     private function canonicalJson($value): string
@@ -337,24 +387,41 @@ class DefaultContentImportService
     }
 
     // ────────────────────────────────────────────────────────────────
-    // Overlay Integration (THE FIX FOR VALIDATION ERRORS)
+    // Overlay Integration
     // ────────────────────────────────────────────────────────────────
 
-        public function ensureDefaultOverlay(?int $userId = null): ?string
+    public function ensureDefaultOverlay(?int $userId = null, bool $dryRun = false, ?ImportReport $report = null): ?string
     {
         $code = 'default_iso_pack';
-
         $overlay = IsoOverlay::where('code', $code)->first();
+        $overlayCreated = false;
+        $draft = $overlay?->draftVersion();
+        $draftWasMissing = !$draft;
+        $initializeOverlay = !$overlay || !$overlay->versions()->exists();
+        $desired = $this->defaultOverlayItems();
+
+        if ($dryRun) {
+            $existing = $draft ? $draft->items()->get() : collect();
+            if ($report) {
+                $report->overlaySync = $this->planOverlaySync($desired, $existing, $initializeOverlay);
+                $this->appendOverlayMetadataConflict($report->overlaySync, $draft ?? $overlay?->detailsVersion());
+                $report->overlaySync['would_create_overlay'] = !$overlay;
+                $report->overlaySync['would_create_draft'] = (bool) $overlay && !$draft;
+            }
+            return $overlay?->code ?? $code;
+        }
+
         if (!$overlay) {
+            $overlayCreated = true;
             $overlay = $this->overlayService->createOverlay([
                 'code'            => $code,
                 'name'            => ['en' => 'Default ISO Pack', 'ar' => 'الحزمة الافتراضية'],
                 'description'     => ['en' => 'Shipped default workflows, checklists, KPIs, risks and forms.'],
                 'framework_label' => 'Multi-standard',
             ], $userId);
+            $draft = $overlay->draftVersion();
         }
 
-        $draft = $overlay->draftVersion();
         if (!$draft) {
             $published = $overlay->versions()->where('status', '!=', IsoOverlayVersion::DRAFT)
                 ->orderByDesc('version_no')->first();
@@ -363,92 +430,232 @@ class DefaultContentImportService
                 : $this->overlayService->newVersion($overlay, null, $userId);
         }
 
-        // Purane library items delete karein taake fresh link ho sakein
-        IsoOverlayItem::where('version_id', $draft->id)
-            ->where('ref_source', 'library')
-            ->delete();
+        $existing = $draft->items()->get();
+        $sync = $this->planOverlaySync($desired, $existing, $initializeOverlay);
+        $this->appendOverlayMetadataConflict($sync, $draft);
+        $maxOrder = (int) ($existing->max('sort_order') ?? 0);
+        $byIdentity = $existing->keyBy(fn (IsoOverlayItem $item) => $item->type . '|' . $item->key);
 
-        $order = 0;
+        foreach ($desired as $item) {
+            $identity = $item['type'] . '|' . $item['key'];
+            $current = $byIdentity->get($identity);
 
-        // Workflows & Checklists & Forms don't need extra data for validation
-        foreach (IsoContentWorkflow::active()->get()  as $m) $this->linkLibraryItem($draft, 'workflow',  $m, ++$order);
-        foreach (IsoContentChecklist::active()->get() as $m) $this->linkLibraryItem($draft, 'checklist', $m, ++$order);
-        foreach (IsoContentForm::active()->get()      as $m) $this->linkLibraryItem($draft, 'form',      $m, ++$order);
+            if ($current) {
+                // Existing overlay items are immutable from the re-import path:
+                // preserve their source link, label, selection, order, and data.
+                continue;
+            }
 
-        // KPIs: Must pass full data structure to satisfy OverlayService validation
-        foreach (IsoContentKpi::active()->get() as $m) {
-            $data = [
-                'formula'     => $m->formula,
-                'unit'        => $m->unit,
-                'frequency'   => $m->frequency,
-                'calculation' => $m->calculation,
-                'target'      => (float) ($m->thresholds['target'] ?? 0),
-                'thresholds'  => [
-                    'warning'  => (float) ($m->thresholds['warning'] ?? 0),
-                    'critical' => (float) ($m->thresholds['critical'] ?? 0),
-                ],
-                'direction'   => $m->thresholds['direction'] ?? 'higher_is_better',
-                'roles'       => $m->roles,
-                'source'      => $this->toText($m->source),
-            ];
-            $this->linkLibraryItem($draft, 'kpi', $m, ++$order, $data);
+            // Existing versions encode a customer's item selection. A missing
+            // default may have been intentionally excluded, so only seed the
+            // initial version. Later imports report omissions instead of
+            // silently selecting those items again.
+            if (!$initializeOverlay) continue;
+
+            $maxOrder++;
+            $this->linkLibraryItem($draft, $item['type'], $item['model'], $maxOrder, $item['data']);
+            $sync['added']++;
         }
 
-        // Risks: Safe processing for levels to prevent Array to String conversion
-        foreach (IsoContentRisk::active()->get() as $m) {
-            $safeLevels = [];
-            
-            // Only process if levels exist AND are a proper list of arrays with max_score/label
-            if (!empty($m->levels) && is_array($m->levels)) {
-                foreach ($m->levels as $level) {
-                    if (is_array($level) && isset($level['max_score']) && isset($level['label'])) {
+        $sync['would_add'] = 0;
+        if ($report) {
+            $report->overlaySync = $sync;
+            if ($report->batchId && $draftWasMissing) {
+                $currentItems = $draft->items()->get();
+                $itemsState = $currentItems->map(fn (IsoOverlayItem $item) => $item->getAttributes())->all();
+                $report->overlayRollbackState = [
+                    'overlay_id' => $overlay->id,
+                    'overlay_created' => $overlayCreated,
+                    'overlay_after_hash' => $this->stateHash($overlay->fresh()->getAttributes()),
+                    'version_id' => $draft->id,
+                    'version_after_hash' => $this->stateHash($draft->fresh()->getAttributes()),
+                    'version_items_after_hash' => $this->stateHash($itemsState),
+                    // A freshly-created draft may copy items from a published
+                    // version. Those copies are also batch-created rows.
+                    'created_items' => $currentItems->map(fn (IsoOverlayItem $item) => [
+                        'id' => $item->id,
+                        'after_hash' => $this->stateHash($item->getAttributes()),
+                    ])->all(),
+                ];
+            }
+        }
+        return $overlay->code;
+    }
+
+    /** Build the current active library references in deterministic order. */
+    private function defaultOverlayItems(): array
+    {
+        $items = [];
+        foreach ([
+            ['workflow', IsoContentWorkflow::class],
+            ['checklist', IsoContentChecklist::class],
+            ['form', IsoContentForm::class],
+            ['kpi', IsoContentKpi::class],
+            ['risk', IsoContentRisk::class],
+        ] as [$type, $class]) {
+            foreach ($class::active()->get() as $model) {
+                $data = [];
+                if ($type === 'kpi') {
+                    $data = [
+                        'formula' => $model->formula,
+                        'unit' => $model->unit,
+                        'frequency' => $model->frequency,
+                        'calculation' => $model->calculation,
+                        'target' => (float) ($model->thresholds['target'] ?? 0),
+                        'thresholds' => [
+                            'warning' => (float) ($model->thresholds['warning'] ?? 0),
+                            'critical' => (float) ($model->thresholds['critical'] ?? 0),
+                        ],
+                        'direction' => $model->thresholds['direction'] ?? 'higher_is_better',
+                        'roles' => $model->roles,
+                        'source' => $this->toText($model->source),
+                    ];
+                } elseif ($type === 'risk') {
+                    $levels = [];
+                    foreach (is_array($model->levels) ? $model->levels : [] as $level) {
+                        if (!is_array($level) || !isset($level['max_score'], $level['label'])) continue;
                         $label = $level['label'];
                         if (is_array($label)) {
                             $label = $label[app()->getLocale()]
                                 ?? $label[config('app.fallback_locale', 'en')]
                                 ?? reset($label)
-                                ?? '';
+                                ?: '';
                         }
-
-                        $safeLevels[] = [
-                            'max_score' => (float) $level['max_score'],
-                            'label'     => is_scalar($label) ? (string) $label : '',
+                        $levels[] = ['max_score' => (float) $level['max_score'], 'label' => is_scalar($label) ? (string) $label : ''];
+                    }
+                    if (!$levels) {
+                        $levels = [
+                            ['max_score' => 4.0, 'label' => 'Low'],
+                            ['max_score' => 9.0, 'label' => 'Medium'],
+                            ['max_score' => 16.0, 'label' => 'High'],
+                            ['max_score' => 25.0, 'label' => 'Critical'],
                         ];
                     }
+                    $data = [
+                        'category' => (string) ($model->category ?? 'operational'),
+                        'probability_scale' => (int) ($model->probability_scale ?? 5),
+                        'impact_scale' => (int) ($model->impact_scale ?? 5),
+                        'scoring_rule' => (string) ($model->scoring_rule ?? 'multiply'),
+                        'levels' => $levels,
+                        'mitigation' => $this->toText($model->mitigations),
+                        'controls' => $model->controls,
+                    ];
                 }
-            }
-
-            // Fallback if no valid levels found in DB
-            if (empty($safeLevels)) {
-                $safeLevels = [
-                    ['max_score' => 4.0,  'label' => 'Low'],
-                    ['max_score' => 9.0,  'label' => 'Medium'],
-                    ['max_score' => 16.0, 'label' => 'High'],
-                    ['max_score' => 25.0, 'label' => 'Critical'],
+                $items[] = [
+                    'type' => $type,
+                    'key' => $model->technical_key,
+                    'ref_table' => $model->getTable(),
+                    'ref_id' => (string) $model->id,
+                    'label' => $model->name,
+                    'data' => $data ?: null,
+                    'model' => $model,
                 ];
             }
+        }
+        return $items;
+    }
 
-            $data = [
-                'category'          => (string) ($m->category ?? 'operational'),
-                'probability_scale' => (int) ($m->probability_scale ?? 5),
-                'impact_scale'      => (int) ($m->impact_scale ?? 5),
-                'scoring_rule'      => (string) ($m->scoring_rule ?? 'multiply'),
-                'levels'            => $safeLevels,
-                'mitigation'        => $this->toText($m->mitigations),
-                'controls'          => $m->controls,
-            ];
-            $this->linkLibraryItem($draft, 'risk', $m, ++$order, $data);
+    /** Describe missing defaults and collisions without changing the overlay. */
+    private function planOverlaySync(array $desired, $existing, bool $initializeOverlay): array
+    {
+        $byIdentity = $existing->keyBy(fn (IsoOverlayItem $item) => $item->type . '|' . $item->key);
+        $missing = [];
+        $conflicts = [];
+        foreach ($desired as $item) {
+            $current = $byIdentity->get($item['type'] . '|' . $item['key']);
+            if (!$current) {
+                $key = $item['type'] . ':' . $item['key'];
+                $missing[] = $key;
+                if (!$initializeOverlay) {
+                    $conflicts[] = [
+                        'key' => $key,
+                        'item_id' => null,
+                        'changed_fields' => ['selection'],
+                        'action' => 'preserved_selection_not_linked',
+                    ];
+                }
+                continue;
+            }
+
+            $changed = [];
+            if ($current->ref_source !== 'library') $changed[] = 'ref_source';
+            if ($this->canonicalJson($current->label) !== $this->canonicalJson($item['label'])) $changed[] = 'label';
+            if ($this->canonicalJson($current->data) !== $this->canonicalJson($item['data'])) $changed[] = 'data';
+            if ($current->ref_source === 'library') {
+                if ($current->ref_table !== $item['ref_table'] || (string) $current->ref_id !== (string) $item['ref_id']) $changed[] = 'library_reference';
+            }
+            if ($changed) {
+                $conflicts[] = [
+                    'key' => $item['type'] . ':' . $item['key'],
+                    'item_id' => $current->id,
+                    'changed_fields' => array_values(array_unique($changed)),
+                    'action' => $current->ref_source === 'library' ? 'preserved' : 'preserved_overlay_item_collision',
+                ];
+            }
         }
 
-        return $overlay->code;
+        // Compare relative order only among links that actually exist. This
+        // avoids treating intentionally omitted/new defaults as order changes.
+        $desiredIdentities = array_map(fn ($item) => $item['type'] . '|' . $item['key'], $desired);
+        $desiredSet = array_fill_keys($desiredIdentities, true);
+        $actualOrder = $existing
+            ->filter(fn (IsoOverlayItem $item) => isset($desiredSet[$item->type . '|' . $item->key]))
+            ->sortBy(fn (IsoOverlayItem $item) => sprintf('%010d:%010d', $item->sort_order, $item->id))
+            ->map(fn (IsoOverlayItem $item) => $item->type . '|' . $item->key)
+            ->values()->all();
+        $expectedOrder = array_values(array_filter($desiredIdentities, fn ($identity) => $byIdentity->has($identity)));
+        if ($actualOrder !== $expectedOrder) {
+            $conflicts[] = [
+                'key' => 'overlay_order',
+                'item_id' => null,
+                'changed_fields' => ['sort_order'],
+                'action' => 'preserved_custom_order',
+            ];
+        }
+
+        return [
+            'added' => 0,
+            'would_add' => $initializeOverlay ? count($missing) : 0,
+            'not_linked' => $initializeOverlay ? [] : $missing,
+            'relinked' => 0,
+            'missing_keys' => $missing,
+            'conflicts' => $conflicts,
+        ];
+    }
+
+    private function appendOverlayMetadataConflict(array &$sync, ?IsoOverlayVersion $version): void
+    {
+        if (!$version) return;
+
+        $defaults = IsoOverlayVersion::canonicalMeta([
+            'name' => ['en' => 'Default ISO Pack', 'ar' => 'الحزمة الافتراضية'],
+            'description' => ['en' => 'Shipped default workflows, checklists, KPIs, risks and forms.'],
+            'framework_label' => 'Multi-standard',
+            'flinkiso_standard_id' => null,
+        ]);
+        $current = IsoOverlayVersion::canonicalMeta($version->meta);
+        $changed = [];
+        foreach ($defaults as $field => $value) {
+            if ($this->canonicalJson($current[$field] ?? null) !== $this->canonicalJson($value)) {
+                $changed[] = $field;
+            }
+        }
+        if ($changed) {
+            $sync['conflicts'][] = [
+                'key' => 'overlay:default_iso_pack',
+                'item_id' => null,
+                'changed_fields' => $changed,
+                'action' => 'preserved_overlay_metadata',
+            ];
+        }
     }
 
     /**
      * Link a library record to the overlay version with optional extra data.
      */
-    private function linkLibraryItem(IsoOverlayVersion $draft, string $type, $model, int $order, array $extraData = []): void
+    private function linkLibraryItem(IsoOverlayVersion $draft, string $type, $model, int $order, array $extraData = []): IsoOverlayItem
     {
-        IsoOverlayItem::create([
+        return IsoOverlayItem::create([
             'version_id' => $draft->id,
             'type'       => $type,
             'key'        => $model->technical_key,
@@ -459,6 +666,65 @@ class DefaultContentImportService
             'sort_order' => $order,
             'data'       => !empty($extraData) ? $extraData : null,
         ]);
+    }
+
+    /** Restore only overlay rows created by this batch and still unchanged. */
+    private function rollbackOverlay(ImportReport $report): array
+    {
+        $state = $report->overlayRollbackState;
+        if (!$state) return [];
+
+        $conflicts = [];
+        $overlay = IsoOverlay::find($state['overlay_id'] ?? null);
+        $version = IsoOverlayVersion::find($state['version_id'] ?? null);
+        if (!$overlay || !$version) {
+            return [['module' => 'overlay', 'reason' => 'overlay_or_version_missing']];
+        }
+
+        if (!$version->isDraft()) {
+            return [['module' => 'overlay', 'reason' => 'version_no_longer_draft']];
+        }
+
+        $itemsState = $version->items()->get()->map(fn (IsoOverlayItem $item) => $item->getAttributes())->all();
+        $wholeVersionUnchanged = hash_equals((string) ($state['version_after_hash'] ?? ''), $this->stateHash($version->getAttributes()))
+            && hash_equals((string) ($state['version_items_after_hash'] ?? ''), $this->stateHash($itemsState));
+        $hasAssignment = $overlay->assignments()->exists();
+
+        // Once a newly-created overlay has been assigned, its items may already
+        // be in use. Keep the entire overlay and its library references intact.
+        if (($state['overlay_created'] ?? false) && $hasAssignment) {
+            return [['module' => 'overlay', 'reason' => 'new_overlay_assigned_after_import']];
+        }
+
+        if ($wholeVersionUnchanged) {
+            foreach ($version->items()->get() as $item) $item->delete();
+            $version->delete();
+        } else {
+            foreach ($state['created_items'] ?? [] as $created) {
+                $item = IsoOverlayItem::find($created['id'] ?? null);
+                if (!$item) continue;
+                if ($item->version_id == $version->id && hash_equals((string) ($created['after_hash'] ?? ''), $this->stateHash($item->getAttributes()))) {
+                    $item->delete();
+                } else {
+                    $conflicts[] = ['module' => 'overlay', 'item_id' => $created['id'] ?? null, 'reason' => 'overlay_item_changed_after_import'];
+                }
+            }
+            if ($state['overlay_created'] ?? false) {
+                $conflicts[] = ['module' => 'overlay', 'reason' => 'new_overlay_has_later_changes'];
+            } elseif (!$wholeVersionUnchanged) {
+                $conflicts[] = ['module' => 'overlay', 'reason' => 'overlay_version_changed_after_import'];
+            }
+        }
+
+        if (($state['overlay_created'] ?? false) && !$hasAssignment && !$overlay->versions()->exists()) {
+            if (hash_equals((string) ($state['overlay_after_hash'] ?? ''), $this->stateHash($overlay->fresh()->getAttributes()))) {
+                $overlay->delete();
+            } else {
+                $conflicts[] = ['module' => 'overlay', 'reason' => 'new_overlay_changed_after_import'];
+            }
+        }
+
+        return $conflicts;
     }
 
     private function toText($value): ?string

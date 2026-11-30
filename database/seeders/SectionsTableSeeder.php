@@ -1135,10 +1135,15 @@ Section::updateOrCreate(['id' => 3353], ['name' => 'admin_booking_package_delete
             ['section_group_id' => $isoContentParent->id, 'caption' => 'Manage ISO Content Library', 'type' => 'admin']
         );
 
+        Section::firstOrCreate(
+            ['name' => 'admin_iso_content_replace'],
+            ['section_group_id' => $isoContentParent->id, 'caption' => 'Replace Customized ISO Content', 'type' => 'admin']
+        );
+
         // Grant the new sections to the admin role when it already exists, so
         // running the sections seeder alone is enough for the library menu.
         if (\App\Models\Role::whereKey(2)->exists()) {
-            foreach (['admin_iso_content', 'admin_iso_content_list', 'admin_iso_content_manage'] as $isoSectionName) {
+            foreach (['admin_iso_content', 'admin_iso_content_list', 'admin_iso_content_manage', 'admin_iso_content_replace'] as $isoSectionName) {
                 $isoSection = Section::where('name', $isoSectionName)->first();
                 if ($isoSection) {
                     \App\Models\Permission::updateOrCreate(

@@ -1,0 +1,437 @@
+# M11 Validation Rules — parameterised catalogue
+# Version: 1.2.0 (aligned with M11 v1.4.0, Point 9 resolution)
+# Authority: docs/M11_ISO_Catalog_Matrix_v1.4_Complete.docx and docs/M11_Field_Dictionary_v1.4.csv
+# Status: proposed for client confirmation; not implemented in M11.
+
+version: 1.2.0
+status: proposed
+engine_constraints:
+  no_arbitrary_code: true
+  allowed_expression_grammar:
+    - "status_in(a,b,...)"
+    - "module_in(a,b,...)"
+    - "required_unless_set(field)"
+    - "set_together(field)"
+    - "<field>_in(value,...)"
+  severity_values: [error, warning]
+
+rules:
+  - rule_id: VR-001
+    type: required
+    parameters: {}
+    message_key: flinkiso.validation.required
+
+  - rule_id: VR-002
+    type: max_length
+    parameters:
+      max:
+        type: integer
+        required: true
+        default: 5000
+        note: "string:N uses N; text defaults to 5000"
+    message_key: flinkiso.validation.max_length
+
+  - rule_id: VR-003
+    type: numeric_range
+    parameters:
+      min: { type: number, required: true, default: -999999999 }
+      max: { type: number, required: true, default: 999999999 }
+      step: { type: number, required: false, default: 0.0001 }
+    message_key: flinkiso.validation.numeric_range
+
+  - rule_id: VR-004
+    type: date_valid
+    parameters:
+      format: { type: string, required: true, default: "Y-m-d", note: "date fields use Y-m-d; datetime fields use Y-m-d H:i:s" }
+      min: { type: string, required: false, default: null }
+      max: { type: string, required: false, default: null }
+    message_key: flinkiso.validation.date_invalid
+
+  - rule_id: VR-005
+    type: valid_lookup
+    parameters:
+      lookup_set: { type: string, required: true }
+      active_only: { type: boolean, required: true, default: true }
+    message_key: flinkiso.validation.lookup_invalid
+
+  - rule_id: VR-006
+    type: integer
+    parameters:
+      min: { type: integer, required: false, default: null }
+      max: { type: integer, required: false, default: 2147483647 }
+    message_key: flinkiso.validation.integer
+
+  - rule_id: VR-007
+    type: decimal_precision
+    parameters:
+      scale: { type: integer, required: true, default: 4 }
+      precision: { type: integer, required: true, default: 18 }
+    message_key: flinkiso.validation.decimal_precision
+
+  - rule_id: VR-008
+    type: email
+    parameters:
+      max: { type: integer, required: false, default: 255 }
+    message_key: flinkiso.validation.email
+
+  - rule_id: VR-009
+    type: key_format
+    parameters:
+      pattern: { type: string, required: true, default: "^[A-Za-z0-9._-]+$" }
+      max: { type: integer, required: true }
+    message_key: flinkiso.validation.key_format
+
+  - rule_id: VR-010
+    type: attachment
+    parameters:
+      allowed_mime:
+        type: array
+        required: true
+        default: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, image/png, image/jpeg]
+      max_size_mb: { type: integer, required: true, default: 20 }
+      max_files: { type: integer, required: true, default: 5 }
+    message_key: flinkiso.validation.attachment
+
+  - rule_id: VR-011
+    type: min_max
+    parameters:
+      min: { type: integer, required: true }
+      max: { type: integer, required: true }
+      unit: { type: string, required: true, enum: [chars, items] }
+    message_key: flinkiso.validation.min_max
+    status: reserved
+
+  - rule_id: VR-012
+    type: dependency
+    parameters:
+      condition: { type: string, required: true }
+      action: { type: string, required: true, enum: [show, hide, require, optional, enable, disable] }
+    message_key: flinkiso.validation.dependency
+    precedence: "VR-013 wins for requirement; VR-012 is for visibility/enable only"
+
+  - rule_id: VR-013
+    type: conditional_required
+    parameters:
+      condition: { type: string, required: true }
+    message_key: flinkiso.validation.required
+
+  - rule_id: VR-014
+    type: retired
+    replaced_by: "VR-002 with max=255"
+    message_key: null
+
+  - rule_id: VR-015
+    type: date_not_future
+    parameters:
+      timezone: { type: string, required: false, default: organisation_timezone }
+      allow_today: { type: boolean, required: true, default: true }
+    message_key: flinkiso.validation.date_not_future
+
+  - rule_id: VR-016
+    type: score_range
+    parameters:
+      scale_min: { type: number, required: true }
+      scale_max: { type: number, required: true }
+      step: { type: number, required: false, default: 1 }
+    message_key: flinkiso.validation.score_range
+
+  - rule_id: VR-017
+    type: percentage
+    parameters:
+      min: { type: number, required: true, default: 0 }
+      max: { type: number, required: true, default: 100 }
+      decimals: { type: integer, required: true, default: 2 }
+    message_key: flinkiso.validation.percentage
+    status: reserved
+
+  - rule_id: VR-018
+    type: iso_date
+    parameters:
+      format: { type: string, required: true, default: "Y-m-d" }
+    message_key: flinkiso.validation.date_invalid
+    scope: import_export_boundary_only
+
+  - rule_id: VR-019
+    type: currency
+    parameters:
+      currency_code: { type: string, required: true, default: organisation_currency }
+      decimals: { type: integer, required: true, default: 2 }
+      min: { type: number, required: false, default: 0 }
+    message_key: flinkiso.validation.currency
+    status: reserved
+
+  - rule_id: VR-020
+    type: role_scoped_user
+    parameters:
+      allowed_roles: { type: array, required: true }
+    message_key: flinkiso.validation.role_scoped_user
+
+  - rule_id: VR-021
+    type: date_order
+    parameters:
+      reference_field: { type: string, required: true }
+      allow_equal: { type: boolean, required: true, default: true }
+    message_key: flinkiso.validation.date_order
+
+  - rule_id: VR-022
+    type: unique_in_scope
+    parameters:
+      scope: { type: array, required: true, default: [module, organisation] }
+    message_key: flinkiso.validation.unique
+
+  - rule_id: VR-023
+    type: json_schema
+    parameters:
+      schema_ref: { type: string, required: true }
+      max_bytes: { type: integer, required: true, default: 1048576 }
+    message_key: flinkiso.validation.json_schema
+
+  - rule_id: VR-024
+    type: phone
+    parameters:
+      pattern: { type: string, required: true }
+      country: { type: string, required: false, default: null }
+    message_key: flinkiso.validation.phone
+    status: reserved
+
+  - rule_id: VR-025
+    type: url
+    parameters:
+      schemes: { type: array, required: true, default: [http, https] }
+      max: { type: integer, required: true, default: 2048 }
+    message_key: flinkiso.validation.url
+    status: reserved
+
+  - rule_id: VR-026
+    type: valid_relation
+    parameters:
+      target: { type: string, required: true }
+      active_only: { type: boolean, required: true, default: true }
+    message_key: flinkiso.validation.relation_invalid
+
+  - rule_id: VR-027
+    type: different_user
+    parameters:
+      reference_field: { type: string, required: true, default: common_created_by }
+      override_permission: { type: string, required: true, default: admin_iso_records_override }
+      require_reason: { type: boolean, required: true, default: true }
+      reason_min_length: { type: integer, required: true, default: 10 }
+      audit: { type: boolean, required: true, default: true }
+    message_key: flinkiso.validation.different_user
+
+# ---------------------------------------------------------------------------
+# Field-level instances requiring parameters (proposed; client confirmation)
+# ---------------------------------------------------------------------------
+field_instances:
+  - field_key: common_version
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 20 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 20 } }
+      - { rule_id: VR-022, parameters: { scope: [record, version] } }
+
+  - field_key: common_created_date
+    read_only: true
+    write_policy: system_only
+    edit_permission: system_only
+    import_api_rule: server_sets_ignore_input
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-004, parameters: { format: "Y-m-d H:i:s" } }
+      - { rule_id: VR-015, parameters: { allow_today: true } }
+
+  - field_key: common_approved_by
+    rules:
+      - { rule_id: VR-013, parameters: { condition: "status_in(approved,published)" } }
+      - { rule_id: VR-026, parameters: { target: users, active_only: true } }
+      - { rule_id: VR-020, parameters: { allowed_roles: [admin, quality_manager] } }
+      - { rule_id: VR-027, parameters: { reference_field: common_created_by, override_permission: admin_iso_records_override, require_reason: true, reason_min_length: 10, audit: true } }
+
+  - field_key: common_reviewed_by
+    rules:
+      - { rule_id: VR-026, parameters: { target: users, active_only: true } }
+      - { rule_id: VR-020, parameters: { allowed_roles: [admin, quality_manager] } }
+
+  - field_key: aud_lead_auditor
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-026, parameters: { target: users, active_only: true } }
+      - { rule_id: VR-020, parameters: { allowed_roles: [admin, quality_manager, auditor] } }
+
+  - field_key: perf_metric_value
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-003, parameters: { min: -999999999, max: 999999999, step: 0.0001 } }
+      - { rule_id: VR-007, parameters: { scale: 4, precision: 18 } }
+
+  - field_key: perf_target_value
+    rules:
+      - { rule_id: VR-003, parameters: { min: -999999999, max: 999999999, step: 0.0001 } }
+      - { rule_id: VR-007, parameters: { scale: 4, precision: 18 } }
+
+  - field_key: plan_objective_target
+    rules:
+      - { rule_id: VR-003, parameters: { min: 0, max: 999999999, step: 0.0001 } }
+      - { rule_id: VR-007, parameters: { scale: 4, precision: 18 } }
+
+  - field_key: perf_customer_satisfaction_score
+    rules:
+      - { rule_id: VR-016, parameters: { scale_min: 0, scale_max: 100, step: 1 } }
+      - { rule_id: VR-007, parameters: { scale: 2, precision: 5 } }
+
+  - field_key: env_aspect_significance_score
+    rules:
+      - { rule_id: VR-006, parameters: { min: 1, max: 25 } }
+      - { rule_id: VR-016, parameters: { scale_min: 1, scale_max: 25, step: 1 } }
+
+  - field_key: qms_doc_attachment
+    rules:
+      - { rule_id: VR-010, parameters: { allowed_mime: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, image/png, image/jpeg], max_size_mb: 20, max_files: 5 } }
+
+  - field_key: comp_evidence_attachment
+    rules:
+      - { rule_id: VR-010, parameters: { allowed_mime: [application/pdf, image/png, image/jpeg], max_size_mb: 20, max_files: 5 } }
+
+  - field_key: aud_audit_report_attachment
+    rules:
+      - { rule_id: VR-010, parameters: { allowed_mime: [application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document], max_size_mb: 20, max_files: 5 } }
+
+  - field_key: compenv_evidence_attachment
+    rules:
+      - { rule_id: VR-010, parameters: { allowed_mime: [application/pdf, image/png, image/jpeg], max_size_mb: 20, max_files: 5 } }
+
+  - field_key: qms_doc_code
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: ext_supplier_code
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: svc_service_code
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: nc_reference
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: ca_reference
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: mon_equipment_id
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+  - field_key: aud_audit_id
+    rules:
+      - { rule_id: VR-001 }
+      - { rule_id: VR-002, parameters: { max: 100 } }
+      - { rule_id: VR-009, parameters: { pattern: "^[A-Za-z0-9._-]+$", max: 100 } }
+      - { rule_id: VR-022, parameters: { scope: [module, organisation] } }
+
+# ---------------------------------------------------------------------------
+# Field write policies (v1.4.0, Point 9)
+# Ordinary fields use admin_iso_records_manage. System-only fields are written
+# by the server. Workflow-only fields are written only by the authorized
+# transition. The same policy applies to forms, imports and API requests.
+# ---------------------------------------------------------------------------
+field_write_policies:
+  common_created_by: { write_policy: system_only, edit_permission: system_only, import_api_rule: server_sets_ignore_input }
+  common_created_date: { write_policy: system_only, edit_permission: system_only, import_api_rule: server_sets_ignore_input }
+  common_status: { write_policy: workflow_only, edit_permission: workflow_only, import_api_rule: transition_only }
+  common_approved_by: { write_policy: workflow_only, edit_permission: workflow_only, import_api_rule: transition_only }
+  common_approval_date: { write_policy: workflow_only, edit_permission: workflow_only, import_api_rule: transition_only }
+  common_reviewed_by: { write_policy: workflow_only, edit_permission: workflow_only, import_api_rule: transition_only }
+  common_review_date: { write_policy: workflow_only, edit_permission: workflow_only, import_api_rule: transition_only }
+
+# ---------------------------------------------------------------------------
+# Conditional expressions (from v1.3.0 CSV, 14 fields)
+# ---------------------------------------------------------------------------
+conditional_fields:
+  common_due_date: "status_in(submitted,returned)"
+  common_approval_date: "status_in(approved,published)"
+  common_approved_by: "status_in(approved,published)"
+  common_effective_date: "status_in(published)"
+  common_department: "required_unless_set(common_process)"
+  common_process: "required_unless_set(common_department)"
+  common_risk_level: "module_in(planning,nonconforming_output,corrective_action,environmental_aspects)"
+  mon_calibration_date: "set_together(mon_calibration_result)"
+  mon_calibration_result: "set_together(mon_calibration_date)"
+  mon_next_calibration_date: "mon_calibration_result_in(pass,adjusted,limited_use)"
+  ext_approval_status: "status_in(approved,published)"
+  ca_root_cause: "status_in(reviewed,approved,published)"
+  env_aspect_significant: "status_in(submitted,reviewed,approved,published)"
+  compenv_noncompliance_action: "compenv_compliance_status_in(non_compliant,partially_compliant)"
+
+# ---------------------------------------------------------------------------
+# Date-order pairs (VR-021)
+# ---------------------------------------------------------------------------
+date_pairs:
+  common_due_date: { on_or_after: common_created_date, allow_equal: true }
+  common_approval_date: { on_or_after: common_review_date, allow_equal: true, when_set: true }
+  common_effective_date: { on_or_after: common_approval_date, allow_equal: true }
+  common_expiry_date: { on_or_after: common_effective_date, allow_equal: true }
+  mon_next_calibration_date: { on_or_after: mon_calibration_date, allow_equal: true }
+  mgmt_actions_due_date: { on_or_after: mgmt_review_date, allow_equal: true }
+  compenv_next_review_date: { on_or_after: compenv_evaluation_date, allow_equal: true }
+
+# ---------------------------------------------------------------------------
+# Known gaps (must be closed before freeze)
+# ---------------------------------------------------------------------------
+gaps:
+  - id: G1
+    description: "VR-022 defined but applied to no field"
+    action: "Add to qms_doc_code, ext_supplier_code, svc_service_code, nc_reference, ca_reference, mon_equipment_id, aud_audit_id"
+  - id: G2
+    description: "VR-020 has no allowed role list"
+    action: "Confirm roles in field_instances"
+  - id: G3
+    description: "VR-003/VR-007 lack min/max/scale"
+    action: "Confirm per numeric field"
+  - id: G4
+    description: "VR-010 lacks MIME/size/count"
+    action: "Confirm 20 MB / 5 files / allowed types"
+  - id: G5
+    description: "VR-016 lacks scale for two score fields"
+    action: "Confirm 0-100 and 1-25"
+  - id: G6
+    description: "VR-023 lacks JSON schema refs"
+    action: "Define per JSON field in M12"
+  - id: G7
+    description: "common_created_date is system-maintained but has user validation"
+    action: "Mark read_only in the engine"
+  - id: G8
+    description: "VR-018 is boundary-only"
+    action: "Enforce only at import/export"
+  - id: G9
+    description: "VR-012 overlaps VR-013"
+    action: "VR-013 wins for requirement; VR-012 for visibility/enable"
+  - id: G10
+    description: "VR-011, VR-017, VR-019, VR-024, VR-025 unused"
+    action: "Retire or mark reserved"
+  - id: G11
+    description: "No explicit uniqueness for common_version per record"
+    action: "Add scope record+version"
+  - id: G12
+    description: "Workflow transitions and common_status enum validation overlap"
+    action: "Transition permission first, then enum validity"

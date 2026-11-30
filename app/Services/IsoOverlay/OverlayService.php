@@ -7,6 +7,11 @@ use App\Models\IsoOverlayAssignment;
 use App\Models\IsoOverlayAuditLog;
 use App\Models\IsoOverlayItem;
 use App\Models\IsoOverlayVersion;
+use App\Models\IsoContentWorkflow;
+use App\Models\IsoContentChecklist;
+use App\Models\IsoContentKpi;
+use App\Models\IsoContentRisk;
+use App\Models\IsoContentForm;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -86,14 +91,6 @@ class OverlayService
      */
     public function updateOverlay(IsoOverlay $overlay, array $attrs, ?int $userId = null): IsoOverlay
     {
-        $draft = $overlay->draftVersion();
-        if (!$draft) {
-            throw new OverlayException('Overlay details not changed.', [
-                'The overlay details are part of each published version and cannot be changed after publication. '
-                . 'Create a new version, change the details in that draft, and publish it.',
-            ]);
-        }
-
         $errors = [];
         $changes = [];
 
@@ -119,13 +116,22 @@ class OverlayService
             throw new OverlayException('Overlay not updated.', $errors);
         }
 
-        return DB::transaction(function () use ($overlay, $draft, $changes, $userId) {
+        return DB::transaction(function () use ($overlay, $changes, $userId) {
+            $lockedOverlay = IsoOverlay::whereKey($overlay->id)->lockForUpdate()->firstOrFail();
+            $draft = IsoOverlayVersion::where('overlay_id', $lockedOverlay->id)
+                ->where('status', IsoOverlayVersion::DRAFT)->orderByDesc('version_no')->lockForUpdate()->first();
+            if (!$draft) {
+                throw new OverlayException('Overlay details not changed.', [
+                    'The overlay details are part of each published version and cannot be changed after publication. '
+                    . 'Create a new version, change the details in that draft, and publish it.',
+                ]);
+            }
             $draft->fill(['meta' => IsoOverlayVersion::canonicalMeta(array_merge($this->detailsOf($draft), $changes))])->save();
-            $this->syncOverlayDetails($overlay);
-            $this->audit('details_updated', $overlay, $draft, $userId, null, null,
+            $this->syncOverlayDetails($lockedOverlay);
+            $this->audit('details_updated', $lockedOverlay, $draft, $userId, null, null,
                 ['version_no' => (int)$draft->version_no, 'fields' => array_keys($changes)]);
 
-            return $overlay->fresh();
+            return $lockedOverlay->fresh();
         });
     }
 
@@ -133,91 +139,78 @@ class OverlayService
 
     public function updateDraft(IsoOverlayVersion $version, array $attrs, ?int $userId = null): IsoOverlayVersion
     {
-        $this->assertDraft($version);
-
         return DB::transaction(function () use ($version, $attrs, $userId) {
-            $version->fill(array_intersect_key($attrs, array_flip(['edition', 'change_note'])))->save();
-            $this->audit('draft_updated', $version->overlay, $version, $userId);
-
-            return $version->fresh();
+            [$overlay, $lockedVersion] = $this->lockOverlayVersion($version->id);
+            $this->assertDraft($lockedVersion);
+            $lockedVersion->fill(array_intersect_key($attrs, array_flip(['edition', 'change_note'])))->save();
+            $this->audit('draft_updated', $overlay, $lockedVersion, $userId);
+            return $lockedVersion->fresh();
         });
     }
 
     public function addItem(IsoOverlayVersion $version, array $attrs, ?int $userId = null): IsoOverlayItem
     {
-        $this->assertDraft($version);
-        $row = $this->normaliseItem($attrs);
-        $errors = $this->itemErrors($row);
+        return DB::transaction(function () use ($version, $attrs, $userId) {
+            [$overlay, $lockedVersion] = $this->lockOverlayVersion($version->id);
+            $this->assertDraft($lockedVersion);
+            $row = $this->normaliseItem($attrs);
+            $errors = $this->itemErrors($row);
+            $lockedVersion->items()->lockForUpdate()->get();
+            if (IsoOverlayItem::where('version_id', $lockedVersion->id)->where('type', $row['type'])->where('key', $row['key'])->exists()) {
+                $errors[] = "An item of type {$row['type']} with key {$row['key']} already exists in this version.";
+            }
+            if ($errors) throw new OverlayException('Item not added.', $errors);
 
-        if (IsoOverlayItem::where('version_id', $version->id)->where('type', $row['type'])->where('key', $row['key'])->exists()) {
-            $errors[] = "An item of type {$row['type']} with key {$row['key']} already exists in this version.";
-        }
-
-        if ($errors) {
-            throw new OverlayException('Item not added.', $errors);
-        }
-
-        return DB::transaction(function () use ($version, $row, $userId) {
-            $item = IsoOverlayItem::create($row + ['version_id' => $version->id]);
-            $this->audit('item_added', $version->overlay, $version, $userId, null, null, ['type' => $row['type'], 'key' => $row['key']]);
-
+            $item = IsoOverlayItem::create($row + ['version_id' => $lockedVersion->id]);
+            $this->audit('item_added', $overlay, $lockedVersion, $userId, null, null, ['type' => $row['type'], 'key' => $row['key']]);
             return $item;
         });
     }
 
     public function updateItem(IsoOverlayItem $item, array $attrs, ?int $userId = null): IsoOverlayItem
     {
-        $version = $item->version;
-        $this->assertDraft($version);
+        return DB::transaction(function () use ($item, $attrs, $userId) {
+            [$overlay, $version] = $this->lockOverlayVersion($item->version_id);
+            $this->assertDraft($version);
+            $lockedItem = IsoOverlayItem::where('version_id', $version->id)->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $row = $this->normaliseItem(array_merge($lockedItem->only(['type', 'key', 'parent_key', 'ref_id', 'label', 'sort_order', 'data']), $attrs));
+            $errors = $this->itemErrors($row);
+            $clash = IsoOverlayItem::where('version_id', $version->id)->where('type', $row['type'])->where('key', $row['key'])
+                ->where('id', '!=', $lockedItem->id)->exists();
+            if ($clash) $errors[] = "An item of type {$row['type']} with key {$row['key']} already exists in this version.";
+            if ($errors) throw new OverlayException('Item not updated.', $errors);
 
-        $row = $this->normaliseItem(array_merge($item->only(['type', 'key', 'parent_key', 'ref_id', 'label', 'sort_order', 'data']), $attrs));
-        $errors = $this->itemErrors($row);
-
-        $clash = IsoOverlayItem::where('version_id', $version->id)->where('type', $row['type'])->where('key', $row['key'])
-            ->where('id', '!=', $item->id)->exists();
-        if ($clash) {
-            $errors[] = "An item of type {$row['type']} with key {$row['key']} already exists in this version.";
-        }
-
-        if ($errors) {
-            throw new OverlayException('Item not updated.', $errors);
-        }
-
-        return DB::transaction(function () use ($item, $version, $row, $userId) {
-            $item->fill($row)->save();
-            $this->audit('item_updated', $version->overlay, $version, $userId, null, null, ['type' => $row['type'], 'key' => $row['key']]);
-
-            return $item->fresh();
+            $lockedItem->fill($row)->save();
+            $this->audit('item_updated', $overlay, $version, $userId, null, null, ['type' => $row['type'], 'key' => $row['key']]);
+            return $lockedItem->fresh();
         });
     }
 
     public function removeItem(IsoOverlayItem $item, ?int $userId = null): void
     {
-        $version = $item->version;
-        $this->assertDraft($version);
-
-        DB::transaction(function () use ($item, $version, $userId) {
-            $meta = ['type' => $item->type, 'key' => $item->key];
-            $item->delete();
-            $this->audit('item_removed', $version->overlay, $version, $userId, null, null, $meta);
+        DB::transaction(function () use ($item, $userId) {
+            [$overlay, $version] = $this->lockOverlayVersion($item->version_id);
+            $this->assertDraft($version);
+            $lockedItem = IsoOverlayItem::where('version_id', $version->id)->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $meta = ['type' => $lockedItem->type, 'key' => $lockedItem->key];
+            $lockedItem->delete();
+            $this->audit('item_removed', $overlay, $version, $userId, null, null, $meta);
         });
     }
 
     public function deleteDraft(IsoOverlayVersion $version, ?int $userId = null): void
     {
-        $this->assertDraft($version);
-        $overlay = $version->overlay;
-
-        if ($overlay->versions()->count() === 1) {
-            throw new OverlayException('The only version of an overlay cannot be deleted.');
-        }
-
-        DB::transaction(function () use ($version, $overlay, $userId) {
-            $versionNo = $version->version_no;
-            foreach ($version->items()->get() as $item) {
+        DB::transaction(function () use ($version, $userId) {
+            [$overlay, $lockedVersion] = $this->lockOverlayVersion($version->id);
+            $this->assertDraft($lockedVersion);
+            if ($overlay->versions()->count() === 1) {
+                throw new OverlayException('The only version of an overlay cannot be deleted.');
+            }
+            $versionNo = $lockedVersion->version_no;
+            foreach ($lockedVersion->items()->lockForUpdate()->get() as $item) {
                 $item->delete();
             }
-            $version->delete();
+            $lockedVersion->delete();
             $this->audit('draft_deleted', $overlay, null, $userId, null, null, ['version_no' => $versionNo]);
         });
     }
@@ -262,14 +255,18 @@ class OverlayService
     public function publish(IsoOverlayVersion $version, ?int $userId = null): IsoOverlayVersion
     {
         return DB::transaction(function () use ($version, $userId) {
-            $v = IsoOverlayVersion::where('id', $version->id)->lockForUpdate()->firstOrFail();
+            [$overlay, $v] = $this->lockOverlayVersion($version->id);
             $this->assertDraft($v);
+            $v->items()->lockForUpdate()->get();
 
             $errors = $this->validateVersion($v);
             if ($errors) {
                 throw new OverlayException('Version not published.', $errors);
             }
 
+            // Pin each local-library reference before hashing. Published overlay
+            // versions then own the exact library content they were approved with.
+            $this->pinLibrarySnapshots($v);
             $hash = $this->contentHash($v, IsoOverlayVersion::HASH_SCHEME);
             $v->fill([
                 'status' => IsoOverlayVersion::PUBLISHED,
@@ -279,8 +276,8 @@ class OverlayService
                 'published_by' => $userId,
             ])->save();
 
-            $this->syncOverlayDetails($v->overlay);
-            $this->audit('published', $v->overlay, $v, $userId, null, $hash, ['hash_scheme' => IsoOverlayVersion::HASH_SCHEME]);
+            $this->syncOverlayDetails($overlay);
+            $this->audit('published', $overlay, $v, $userId, null, $hash, ['hash_scheme' => IsoOverlayVersion::HASH_SCHEME]);
 
             return $v->fresh();
         });
@@ -291,31 +288,36 @@ class OverlayService
      */
     public function newVersion(IsoOverlay $overlay, ?IsoOverlayVersion $source = null, ?int $userId = null): IsoOverlayVersion
     {
-        $source = $source ?? $overlay->versions()->where('status', '!=', IsoOverlayVersion::DRAFT)->orderByDesc('version_no')->first();
-
-        if (!$source || (int)$source->overlay_id !== (int)$overlay->id) {
-            throw new OverlayException('A published version of this overlay is needed to start a new version.');
-        }
-        if ($source->isDraft()) {
-            throw new OverlayException('A new version is copied from a published or archived version, not from a draft.');
-        }
-        if ($overlay->versions()->where('status', IsoOverlayVersion::DRAFT)->exists()) {
-            throw new OverlayException('This overlay already has a draft version. Publish or delete it first.');
-        }
-
         return DB::transaction(function () use ($overlay, $source, $userId) {
-            $next = (int)$overlay->versions()->max('version_no') + 1;
+            $lockedOverlay = IsoOverlay::whereKey($overlay->id)->lockForUpdate()->firstOrFail();
+            $sourceVersion = $source
+                ? IsoOverlayVersion::where('overlay_id', $lockedOverlay->id)->whereKey($source->id)->lockForUpdate()->first()
+                : IsoOverlayVersion::where('overlay_id', $lockedOverlay->id)->where('status', '!=', IsoOverlayVersion::DRAFT)
+                    ->orderByDesc('version_no')->lockForUpdate()->first();
+            if (!$sourceVersion) {
+                throw new OverlayException('A published version of this overlay is needed to start a new version.');
+            }
+            if ($sourceVersion->isDraft()) {
+                throw new OverlayException('A new version is copied from a published or archived version, not from a draft.');
+            }
+            if (IsoOverlayVersion::where('overlay_id', $lockedOverlay->id)->where('status', IsoOverlayVersion::DRAFT)->lockForUpdate()->first()) {
+                throw new OverlayException('This overlay already has a draft version. Publish or delete it first.');
+            }
+            $sourceVersion->items()->lockForUpdate()->get();
+            $this->assertIntegrity($sourceVersion);
+
+            $next = (int)$lockedOverlay->versions()->max('version_no') + 1;
             $draft = IsoOverlayVersion::create([
-                'overlay_id' => $overlay->id,
+                'overlay_id' => $lockedOverlay->id,
                 'version_no' => $next,
-                'edition' => $source->edition,
-                'meta' => IsoOverlayVersion::canonicalMeta($this->detailsOf($source)),
+                'edition' => $sourceVersion->edition,
+                'meta' => IsoOverlayVersion::canonicalMeta($this->detailsOf($sourceVersion)),
                 'status' => IsoOverlayVersion::DRAFT,
-                'parent_version_id' => $source->id,
+                'parent_version_id' => $sourceVersion->id,
                 'created_by' => $userId,
             ]);
-            $this->copyItems($source, $draft);
-            $this->audit('version_created', $overlay, $draft, $userId, $source->content_hash, null, ['from_version_no' => $source->version_no]);
+            $this->copyItems($sourceVersion, $draft);
+            $this->audit('version_created', $lockedOverlay, $draft, $userId, $sourceVersion->content_hash, null, ['from_version_no' => $sourceVersion->version_no]);
 
             return $draft->fresh();
         });
@@ -326,15 +328,14 @@ class OverlayService
      */
     public function cloneOverlay(IsoOverlayVersion $source, string $newCode, array $name, ?int $userId = null): IsoOverlay
     {
-        if ($source->isDraft()) {
-            throw new OverlayException('Only a published or archived version can be cloned.');
-        }
-
-        $origin = $source->overlay;
-
-        $details = $this->detailsOf($source);
-
-        return DB::transaction(function () use ($source, $origin, $details, $newCode, $name, $userId) {
+        return DB::transaction(function () use ($source, $newCode, $name, $userId) {
+            [$origin, $lockedSource] = $this->lockOverlayVersion($source->id);
+            if ($lockedSource->isDraft()) {
+                throw new OverlayException('Only a published or archived version can be cloned.');
+            }
+            $lockedSource->items()->lockForUpdate()->get();
+            $this->assertIntegrity($lockedSource);
+            $details = $this->detailsOf($lockedSource);
             $clone = $this->createOverlay([
                 'code' => $newCode,
                 'name' => $name,
@@ -345,9 +346,9 @@ class OverlayService
             ], $userId);
 
             $draft = $clone->versions()->first();
-            $draft->fill(['parent_version_id' => $source->id])->save();
-            $this->copyItems($source, $draft);
-            $this->audit('cloned', $clone, $draft, $userId, $source->content_hash, null, ['from_overlay' => $origin->code, 'from_version_no' => $source->version_no]);
+            $draft->fill(['parent_version_id' => $lockedSource->id])->save();
+            $this->copyItems($lockedSource, $draft);
+            $this->audit('cloned', $clone, $draft, $userId, $lockedSource->content_hash, null, ['from_overlay' => $origin->code, 'from_version_no' => $lockedSource->version_no]);
 
             return $clone->fresh();
         });
@@ -357,7 +358,8 @@ class OverlayService
     {
         return DB::transaction(function () use ($overlay, $version, $userId) {
             $o = IsoOverlay::where('id', $overlay->id)->lockForUpdate()->firstOrFail();
-            $v = IsoOverlayVersion::where('id', $version->id)->lockForUpdate()->firstOrFail();
+            $v = IsoOverlayVersion::where('overlay_id', $o->id)->whereKey($version->id)->lockForUpdate()->firstOrFail();
+            $v->items()->lockForUpdate()->get();
 
             $this->assertPublishedOf($o, $v);
             $this->assertIntegrity($v);
@@ -374,10 +376,14 @@ class OverlayService
     public function deactivate(IsoOverlay $overlay, ?int $userId = null): IsoOverlay
     {
         return DB::transaction(function () use ($overlay, $userId) {
-            $overlay->fill(['is_active' => false])->save();
-            $this->audit('deactivated', $overlay, $overlay->currentVersion, $userId);
+            $lockedOverlay = IsoOverlay::whereKey($overlay->id)->lockForUpdate()->firstOrFail();
+            $current = $lockedOverlay->current_version_id
+                ? IsoOverlayVersion::where('overlay_id', $lockedOverlay->id)->whereKey($lockedOverlay->current_version_id)->lockForUpdate()->first()
+                : null;
+            $lockedOverlay->fill(['is_active' => false])->save();
+            $this->audit('deactivated', $lockedOverlay, $current, $userId);
 
-            return $overlay->fresh();
+            return $lockedOverlay->fresh();
         });
     }
 
@@ -388,14 +394,22 @@ class OverlayService
     {
         return DB::transaction(function () use ($overlay, $target, $userId) {
             $o = IsoOverlay::where('id', $overlay->id)->lockForUpdate()->firstOrFail();
-            $t = IsoOverlayVersion::where('id', $target->id)->lockForUpdate()->firstOrFail();
+            $currentId = $o->current_version_id;
+            $ids = array_values(array_unique(array_filter([$target->id, $currentId])));
+            sort($ids, SORT_NUMERIC);
+            $lockedVersions = [];
+            foreach ($ids as $id) {
+                $lockedVersions[$id] = IsoOverlayVersion::where('overlay_id', $o->id)->whereKey($id)->lockForUpdate()->firstOrFail();
+            }
+            $t = $lockedVersions[$target->id] ?? null;
+            $current = $currentId ? ($lockedVersions[$currentId] ?? null) : null;
+            if (!$t) throw new OverlayException('Rollback target not found for this overlay.');
+            foreach ($lockedVersions as $lockedVersion) {
+                $lockedVersion->items()->lockForUpdate()->get();
+            }
 
             $this->assertPublishedOf($o, $t);
             $this->assertIntegrity($t);
-
-            $current = $o->current_version_id
-                ? IsoOverlayVersion::where('id', $o->current_version_id)->lockForUpdate()->first()
-                : null;
 
             if (!$current) {
                 throw new OverlayException('The overlay has no current version to roll back from.');
@@ -416,12 +430,13 @@ class OverlayService
     public function archive(IsoOverlayVersion $version, ?int $userId = null): IsoOverlayVersion
     {
         return DB::transaction(function () use ($version, $userId) {
-            $v = IsoOverlayVersion::where('id', $version->id)->lockForUpdate()->firstOrFail();
-            $overlay = IsoOverlay::where('id', $v->overlay_id)->lockForUpdate()->firstOrFail();
+            [$overlay, $v] = $this->lockOverlayVersion($version->id);
+            $v->items()->lockForUpdate()->get();
 
             if ($v->status !== IsoOverlayVersion::PUBLISHED) {
                 throw new OverlayException('Only a published version can be archived.');
             }
+            $this->assertIntegrity($v);
             if ((int)$overlay->current_version_id === (int)$v->id) {
                 throw new OverlayException('The current version cannot be archived. Activate or roll back to another version first.');
             }
@@ -450,23 +465,23 @@ class OverlayService
         if (!$errors && $table && !$this->flinkisoRecordExists($table, $targetRef)) {
             $errors[] = "The selected FlinkISO {$targetType} does not exist.";
         }
-        if (!$errors && IsoOverlayAssignment::where(['overlay_id' => $overlay->id, 'target_type' => $targetType, 'target_ref' => $targetRef])->exists()) {
-            $errors[] = 'This overlay is already assigned to that target.';
-        }
-
         if ($errors) {
             throw new OverlayException('Assignment not saved.', $errors);
         }
 
         return DB::transaction(function () use ($overlay, $targetType, $targetRef, $userId) {
+            $lockedOverlay = IsoOverlay::whereKey($overlay->id)->lockForUpdate()->firstOrFail();
+            if (IsoOverlayAssignment::where(['overlay_id' => $lockedOverlay->id, 'target_type' => $targetType, 'target_ref' => $targetRef])->lockForUpdate()->first()) {
+                throw new OverlayException('Assignment not saved.', ['This overlay is already assigned to that target.']);
+            }
             $assignment = IsoOverlayAssignment::create([
-                'overlay_id' => $overlay->id,
+                'overlay_id' => $lockedOverlay->id,
                 'target_type' => $targetType,
                 'target_ref' => $targetRef,
                 'is_active' => true,
                 'assigned_by' => $userId,
             ]);
-            $this->audit('assigned', $overlay, null, $userId, null, null, ['target_type' => $targetType, 'target_ref' => $targetRef]);
+            $this->audit('assigned', $lockedOverlay, null, $userId, null, null, ['target_type' => $targetType, 'target_ref' => $targetRef]);
 
             return $assignment;
         });
@@ -475,44 +490,65 @@ class OverlayService
     public function setAssignmentActive(IsoOverlayAssignment $assignment, bool $active, ?int $userId = null): IsoOverlayAssignment
     {
         return DB::transaction(function () use ($assignment, $active, $userId) {
-            $assignment->fill(['is_active' => $active])->save();
-            $this->audit($active ? 'assignment_enabled' : 'assignment_disabled', $assignment->overlay, null, $userId, null, null,
-                ['target_type' => $assignment->target_type, 'target_ref' => $assignment->target_ref]);
+            $overlay = IsoOverlay::whereKey($assignment->overlay_id)->lockForUpdate()->firstOrFail();
+            $lockedAssignment = IsoOverlayAssignment::where('overlay_id', $overlay->id)->whereKey($assignment->id)->lockForUpdate()->firstOrFail();
+            $lockedAssignment->fill(['is_active' => $active])->save();
+            $this->audit($active ? 'assignment_enabled' : 'assignment_disabled', $overlay, null, $userId, null, null,
+                ['target_type' => $lockedAssignment->target_type, 'target_ref' => $lockedAssignment->target_ref]);
 
-            return $assignment->fresh();
+            return $lockedAssignment->fresh();
         });
     }
 
     // ---------------------------------------------------------------- reading
 
     /**
-     * Canonical, ordered content of a version. The content hash is taken over this.
-     * Scheme 2 (current) covers the items and the overlay details recorded in the
-     * version. Scheme 1 covers the items only; it is used solely to check versions
-     * published before details were recorded.
+     * Canonical, ordered content of a version. Schemes 1-3 are verified against
+     * their publication-time library history; scheme 4 hashes pinned snapshots.
      */
     public function snapshot(IsoOverlayVersion $version, ?int $scheme = null): array
     {
         $scheme = $scheme ?? $version->hashScheme();
+        return $this->buildSnapshot($version, $scheme);
+    }
 
+    private function buildSnapshot(IsoOverlayVersion $version, int $scheme): array
+    {
         $items = IsoOverlayItem::where('version_id', $version->id)->orderBy('type')->orderBy('key')->get()
-            ->map(function (IsoOverlayItem $item) {
+            ->map(function (IsoOverlayItem $item) use ($version, $scheme) {
+                $isLibraryReference = $item->ref_source === 'library' && $item->ref_table && $item->ref_id;
+                $librarySnapshot = null;
                 $refContentHash = null;
-                if ($item->ref_source === 'library' && $item->ref_table && $item->ref_id) {
-                    $refContentHash = $this->libraryContentHash($item->ref_table, (string)$item->ref_id);
+                if ($isLibraryReference) {
+                    if ($scheme >= 4) {
+                        $librarySnapshot = $item->library_snapshot;
+                    } elseif ($scheme === 3) {
+                        $resolved = $this->legacyLibraryState($item->ref_table, (string)$item->ref_id, $version);
+                        $librarySnapshot = $resolved['snapshot'] ?? null;
+                        $refContentHash = $resolved['hash'] ?? null;
+                    }
                 }
-                return $this->sortKeys([
+
+                $itemSnapshot = [
                     'type' => $item->type,
                     'key' => $item->key,
                     'parent_key' => $item->parent_key,
                     'ref_source' => $item->ref_source,
                     'ref_table' => $item->ref_table,
                     'ref_id' => $item->ref_id,
-                    'ref_content_hash' => $refContentHash,
                     'label' => $item->label,
                     'sort_order' => (int)$item->sort_order,
                     'data' => $item->data,
-                ]);
+                ];
+
+                // Scheme 3 introduced this field; schemes 1 and 2 never had it.
+                if ($scheme === 3) {
+                    $itemSnapshot['ref_content_hash'] = $refContentHash;
+                }
+                if ($scheme >= 4) {
+                    $itemSnapshot['library_snapshot'] = $librarySnapshot;
+                }
+                return $this->sortKeys($itemSnapshot);
             })->values()->all();
 
         $snapshot = [
@@ -531,7 +567,8 @@ class OverlayService
 
     public function contentHash(IsoOverlayVersion $version, ?int $scheme = null): string
     {
-        return hash('sha256', json_encode($this->snapshot($version, $scheme), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $scheme = $scheme ?? $version->hashScheme();
+        return hash('sha256', json_encode($this->buildSnapshot($version, $scheme), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**
@@ -539,14 +576,26 @@ class OverlayService
      */
     public function verifyIntegrity(IsoOverlayVersion $version): bool
     {
-        if ($version->isDraft() || !$version->content_hash) {
-            return false;
-        }
-
-        return hash_equals($version->content_hash, $this->contentHash($version));
+        return DB::transaction(function () use ($version) {
+            [, $lockedVersion] = $this->lockOverlayVersion($version->id);
+            $lockedVersion->items()->lockForUpdate()->get();
+            return $this->integrityMatches($lockedVersion);
+        });
     }
 
     // ---------------------------------------------------------------- internals
+
+    /** Lock in the shared order: parent overlay, version, then item rows. */
+    private function lockOverlayVersion(int $versionId): array
+    {
+        // The parent key is immutable; this read only discovers which row to lock first.
+        $reference = IsoOverlayVersion::query()->select(['id', 'overlay_id'])->findOrFail($versionId);
+        $overlay = IsoOverlay::whereKey($reference->overlay_id)->lockForUpdate()->firstOrFail();
+        $version = IsoOverlayVersion::whereKey($versionId)
+            ->where('overlay_id', $overlay->id)->lockForUpdate()->firstOrFail();
+
+        return [$overlay, $version];
+    }
 
     private function assertDraft(?IsoOverlayVersion $version): void
     {
@@ -572,12 +621,18 @@ class OverlayService
      */
     private function assertIntegrity(IsoOverlayVersion $version): void
     {
-        if (!$this->verifyIntegrity($version)) {
+        if (!$this->integrityMatches($version)) {
             throw new OverlayException('Integrity check failed.', [
                 "Version {$version->version_no} of overlay {$version->overlay->code} does not match the content hash recorded at publication. "
                 . 'The version may have been altered after publication, so it cannot be made current.',
             ]);
         }
+    }
+
+    private function integrityMatches(IsoOverlayVersion $version): bool
+    {
+        return !$version->isDraft() && (bool)$version->content_hash
+            && hash_equals($version->content_hash, $this->contentHash($version));
     }
 
     /**
@@ -809,34 +864,113 @@ class OverlayService
             ->exists();
     }
 
-    /**
-     * Canonical hash of a referenced library row's content (used by the overlay
-     * integrity snapshot so a published overlay detects later edits to the
-     * library record it points at).
-     */
-    private function libraryContentHash(string $table, string $id): ?string
+    /** Freeze referenced content on each draft item when it is published. */
+    private function pinLibrarySnapshots(IsoOverlayVersion $version): void
     {
-        $allowed = [
-            'iso_content_workflows',
-            'iso_content_checklists',
-            'iso_content_kpis',
-            'iso_content_risks',
-            'iso_content_forms',
-        ];
-        if (!in_array($table, $allowed, true) || !ctype_digit($id)) {
-            return null;
+        foreach ($version->items()->where('ref_source', 'library')->get() as $item) {
+            $snapshot = $this->currentLibrarySnapshot((string)$item->ref_table, (string)$item->ref_id);
+            if ($snapshot === null) {
+                throw new OverlayException('Version not published.', [
+                    "Library reference {$item->ref_table}:{$item->ref_id} cannot be snapshotted. Select an active, non-deleted library record and try again.",
+                ]);
+            }
+            $item->library_snapshot = $snapshot;
+            $item->save();
         }
+    }
 
-        $row = DB::table($table)->where('id', $id)->whereNull('deleted_at')->where('is_active', true)->first();
-        if (!$row) {
-            return null;
+    /** Return a stable business snapshot; deleted/inactive records remain readable here. */
+    private function currentLibrarySnapshot(string $table, string $id): ?array
+    {
+        $class = $this->libraryModel($table);
+        if (!$class || !ctype_digit($id)) return null;
+        // Read within the publication transaction's database snapshot. Avoid
+        // locking library rows here because M9 imports lock them before overlays.
+        $record = $class::withTrashed()->whereKey($id)->first();
+        if (!$record || $record->trashed() || !$record->is_active) return null;
+
+        $snapshot = $record->toArray();
+        unset($snapshot['created_at'], $snapshot['updated_at'], $snapshot['deleted_at'], $snapshot['version_history']);
+        return $this->sortKeys($snapshot);
+    }
+
+    /**
+     * Rebuild the library state a legacy scheme 1-3 version referenced. M9
+     * version_history stores the pre-update data, so the first entry after
+     * publication is the state at publication, even if the live row has changed.
+     */
+    private function legacyLibraryState(string $table, string $id, IsoOverlayVersion $version): ?array
+    {
+        $class = $this->libraryModel($table);
+        if (!$class || !ctype_digit($id)) return null;
+        $record = $class::withTrashed()->find($id);
+        if (!$record) return null;
+
+        $history = is_array($record->version_history) ? $record->version_history : [];
+        $beforePublication = [];
+        foreach ($history as $entry) {
+            $savedAt = $entry['saved_at'] ?? null;
+            if ($version->published_at && $savedAt
+                && \Illuminate\Support\Carbon::parse($savedAt)->greaterThan($version->published_at)) {
+                if (is_array($entry['data'] ?? null)) {
+                    $record->forceFill($entry['data']);
+                }
+                break;
+            }
+            $beforePublication[] = $entry;
         }
+        // At first history capture M9 rows commonly had NULL here; retain NULL
+        // rather than manufacturing an empty JSON array into the legacy hash.
+        $record->forceFill(['version_history' => $beforePublication ?: null]);
 
-        $data = (array) $row;
-        unset($data['created_at'], $data['updated_at'], $data['deleted_at']);
-        ksort($data);
+        $attributes = $record->getAttributes();
+        if (array_key_exists('is_active', $attributes)) {
+            // Match the database's 0/1 representation used by the legacy hash.
+            $attributes['is_active'] = (int)$record->is_active;
+        }
+        foreach ($record->getCasts() as $column => $cast) {
+            if (!in_array($cast, ['array', 'json', 'object', 'collection'], true) || !isset($attributes[$column])) continue;
+            $decoded = json_decode((string)$attributes[$column], true);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                // The legacy hash read JSON columns directly from MySQL, whose
+                // textual representation includes spaces after separators.
+                $attributes[$column] = $this->legacyJsonText($decoded);
+            }
+        }
+        unset($attributes['created_at'], $attributes['updated_at'], $attributes['deleted_at']);
+        ksort($attributes);
+        $hash = hash('sha256', json_encode($attributes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-        return hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $snapshot = $record->toArray();
+        unset($snapshot['created_at'], $snapshot['updated_at'], $snapshot['deleted_at'], $snapshot['version_history']);
+        return ['snapshot' => $this->sortKeys($snapshot), 'hash' => $hash];
+    }
+
+    private function legacyJsonText($value): string
+    {
+        if (!is_array($value)) {
+            return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        if (array_is_list($value)) {
+            return '[' . implode(', ', array_map(fn ($child) => $this->legacyJsonText($child), $value)) . ']';
+        }
+        $pairs = [];
+        foreach ($value as $key => $child) {
+            $pairs[] = json_encode((string)$key, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
+                . ': ' . $this->legacyJsonText($child);
+        }
+        return '{' . implode(', ', $pairs) . '}';
+    }
+
+    private function libraryModel(string $table): ?string
+    {
+        return [
+            'iso_content_workflows' => IsoContentWorkflow::class,
+            'iso_content_checklists' => IsoContentChecklist::class,
+            'iso_content_kpis' => IsoContentKpi::class,
+            'iso_content_risks' => IsoContentRisk::class,
+            'iso_content_forms' => IsoContentForm::class,
+        ][$table] ?? null;
     }
 
 

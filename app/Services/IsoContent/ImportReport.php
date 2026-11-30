@@ -10,6 +10,10 @@ class ImportReport
     public ?ModuleReport $risks      = null;
     public ?ModuleReport $forms      = null;
     public ?string       $overlay   = null;
+    /** Overlay link reconciliation results; existing items are never removed by re-import. */
+    public array         $overlaySync = [];
+    /** Exact overlay rows created by this batch, kept out of rendered/logged reports. */
+    public array         $overlayRollbackState = [];
 
     /** True when this report was produced without writing anything. */
     public bool $dryRun = false;
@@ -28,6 +32,7 @@ class ImportReport
             'risks'      => $this->risks?->toArray(),
             'forms'      => $this->forms?->toArray(),
             'overlay'    => $this->overlay,
+            'overlay_sync' => $this->overlaySync,
         ];
     }
 }

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flinkiso:m11:plan_opportunity_register:1.0.0",
+  "title": "Opportunity Register",
+  "description": "One row per opportunity, with benefit, 5x5 likelihood/impact scoring, action, owner and status (ISO 9001:2026 clause 6.1).",
+  "type": "array",
+  "minItems": 0,
+  "maxItems": 1000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "opportunity_id",
+      "description",
+      "benefit",
+      "likelihood",
+      "impact",
+      "priority",
+      "owner",
+      "status"
+    ],
+    "properties": {
+      "opportunity_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "description": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "benefit": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "likelihood": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "impact": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "priority": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "action": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "owner": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "identified",
+          "planned",
+          "in_progress",
+          "realised",
+          "closed"
+        ]
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      }
+    }
+  }
+}

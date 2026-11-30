@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flinkiso:m11:res_infrastructure_list:1.0.0",
+  "title": "Infrastructure List",
+  "description": "One row per infrastructure asset, with type, location, condition, maintenance schedule and responsible person (ISO 9001:2026 clause 7.1.3).",
+  "type": "array",
+  "minItems": 0,
+  "maxItems": 1000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "asset_id",
+      "name",
+      "asset_type",
+      "location",
+      "condition",
+      "responsible_person"
+    ],
+    "properties": {
+      "asset_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "asset_type": {
+        "type": "string",
+        "enum": [
+          "building",
+          "equipment",
+          "software",
+          "vehicle",
+          "utility",
+          "it_network",
+          "other"
+        ]
+      },
+      "location": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "condition": {
+        "type": "string",
+        "enum": [
+          "good",
+          "fair",
+          "poor",
+          "out_of_service"
+        ]
+      },
+      "maintenance_schedule": {
+        "type": "string",
+        "maxLength": 1000
+      },
+      "responsible_person": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "last_maintenance_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "next_maintenance_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      }
+    }
+  }
+}

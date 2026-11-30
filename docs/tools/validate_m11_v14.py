@@ -1,0 +1,532 @@
+#!/usr/bin/env python3
+"""Validate the M11 v1.4.0 Point 9 deliverables.
+
+Usage (from the repository root):
+    python3 docs/tools/validate_m11_v14.py
+    /path/to/venv/bin/python docs/tools/validate_m11_v14.py --report docs/evidence/M11_Point9_Validation_Report.md
+
+The script checks internal consistency between:
+  - docs/M11_Field_Dictionary_v1.4.csv
+  - docs/M11_ISO_Catalog_Matrix_v1.4_Complete.docx
+  - docs/schemas/*.json
+  - docs/M11_Greek_Coverage_Manifest_v1.4.csv
+  - docs/iso-catalog/validation-rules.v1.2.0.yaml
+  - docs/iso-catalog/roles-permissions.v1.2.0.md
+  - lang/{en,el}/iso_content.php
+
+Exit code 0 means every check passed. Exit code 1 means at least one check failed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+from pathlib import Path
+
+DOCS = Path(__file__).resolve().parents[1]
+ROOT = DOCS.parent
+CSV_PATH = DOCS / "M11_Field_Dictionary_v1.4.csv"
+DOCX_PATH = DOCS / "M11_ISO_Catalog_Matrix_v1.4_Complete.docx"
+MANIFEST_PATH = DOCS / "M11_Greek_Coverage_Manifest_v1.4.csv"
+YAML_PATH = DOCS / "iso-catalog" / "validation-rules.v1.2.0.yaml"
+ROLES_PATH = DOCS / "iso-catalog" / "roles-permissions.v1.2.0.md"
+SCHEMA_DIR = DOCS / "schemas"
+EL_LANG = ROOT / "lang" / "el" / "iso_content.php"
+EN_LANG = ROOT / "lang" / "en" / "iso_content.php"
+
+RESULTS: list[tuple[bool, str, str]] = []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    RESULTS.append((bool(ok), name, detail))
+    print(("PASS " if ok else "FAIL ") + name + ((" — " + detail) if detail else ""))
+
+
+def load_csv() -> list[dict[str, str]]:
+    with CSV_PATH.open(encoding="utf-8-sig", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def load_json_params(row: dict[str, str]) -> dict:
+    raw = (row.get("validation_parameters") or "").strip()
+    return json.loads(raw) if raw else {}
+
+
+def php_keys(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    text = path.read_text(encoding="utf-8")
+    return dict(re.findall(r"'([^']+)'\s*=>\s*'([^']*)'", text))
+
+
+def docx_text(path: Path) -> str:
+    try:
+        from docx import Document  # type: ignore
+    except Exception as exc:  # pragma: no cover - environment guard
+        raise SystemExit(
+            "python-docx is required for the Word checks. "
+            "Run with the M11 venv, for example "
+            "/private/var/folders/6y/zmrd9pj92cg9nb02178y3v8w0000gn/T/opencode/m11venv/bin/python "
+            "docs/tools/validate_m11_v14.py"
+        ) from exc
+    doc = Document(str(path))
+    parts = [p.text for p in doc.paragraphs]
+    for table in doc.tables:
+        for row in table.rows:
+            parts.extend(cell.text for cell in row.cells)
+    return "\n".join(parts)
+
+
+def table_by_header(doc, *headers: str, min_rows: int = 0):
+    for table in doc.tables:
+        if not table.rows:
+            continue
+        first = [c.text.strip() for c in table.rows[0].cells]
+        if all(h in first for h in headers) and len(table.rows) >= min_rows:
+            return table
+    return None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--report", type=Path, default=None, help="Write a Markdown report to this path")
+    args = parser.parse_args()
+
+    if not CSV_PATH.exists():
+        print("FAIL missing " + str(CSV_PATH))
+        return 1
+    rows = load_csv()
+    by_key = {r["technical_key"]: r for r in rows}
+    columns = list(rows[0].keys()) if rows else []
+
+    # ---------------------------------------------------------------- CSV shape
+    check("CSV has 141 field rows", len(rows) == 141, f"found {len(rows)}")
+    check("CSV has 28 columns", len(columns) == 28, f"found {len(columns)}")
+    check("CSV has write_policy column", "write_policy" in columns)
+    check("CSV has import_api_rule column", "import_api_rule" in columns)
+    check("CSV technical keys are unique", len(by_key) == len(rows))
+    check("CSV field numbers are unique", len({r["field_no"] for r in rows}) == len(rows))
+
+    # ------------------------------------------------------- Point 9 item 1/2/3
+    cv = by_key.get("common_version")
+    if cv:
+        params = load_json_params(cv)
+        check("common_version lists VR-022", "VR-022" in cv["validation_rules"].split(";"), cv["validation_rules"])
+        check(
+            "common_version VR-022 scope is record+version",
+            params.get("VR-022", {}).get("scope") == ["record", "version"],
+            json.dumps(params.get("VR-022", {})),
+        )
+    else:
+        check("common_version exists", False)
+
+    pot = by_key.get("plan_objective_target")
+    if pot:
+        params = load_json_params(pot)
+        check(
+            "plan_objective_target VR-003 minimum is 0",
+            params.get("VR-003", {}).get("min") == 0,
+            json.dumps(params.get("VR-003", {})),
+        )
+    else:
+        check("plan_objective_target exists", False)
+
+    ccd = by_key.get("common_created_date")
+    if ccd:
+        params = load_json_params(ccd)
+        check("common_created_date is datetime", ccd["data_type"] == "datetime", ccd["data_type"])
+        check(
+            "common_created_date VR-004 format includes time",
+            params.get("VR-004", {}).get("format") == "Y-m-d H:i:s",
+            json.dumps(params.get("VR-004", {})),
+        )
+    else:
+        check("common_created_date exists", False)
+
+    # ------------------------------------------------------------ attachments
+    expected_mime = {
+        "comp_evidence_attachment": [
+            "application/pdf", "image/png", "image/jpeg",
+        ],
+        "qms_doc_attachment": [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "image/png", "image/jpeg",
+        ],
+        "aud_audit_report_attachment": [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ],
+        "compenv_evidence_attachment": [
+            "application/pdf", "image/png", "image/jpeg",
+        ],
+    }
+    attachment_rows = {r["technical_key"]: r for r in rows if r["data_type"] == "attachment"}
+    check(
+        "attachment fields are exactly the documented four",
+        set(attachment_rows) == set(expected_mime),
+        ",".join(sorted(attachment_rows)),
+    )
+    for key, mimes in expected_mime.items():
+        row = attachment_rows.get(key)
+        if not row:
+            check(f"attachment {key} exists", False)
+            continue
+        params = load_json_params(row).get("VR-010", {})
+        check(f"{key} MIME list matches the policy", params.get("allowed_mime") == mimes, json.dumps(params.get("allowed_mime")))
+        check(f"{key} max size is 20 MB", params.get("max_size_mb") == 20, str(params.get("max_size_mb")))
+        check(f"{key} max files is 5", params.get("max_files") == 5, str(params.get("max_files")))
+
+    # ------------------------------------------------------------------- JSON
+    json_rows = {r["technical_key"]: r for r in rows if r["data_type"] == "json"}
+    check("JSON fields are exactly the documented seven", len(json_rows) == 7, ",".join(sorted(json_rows)))
+    try:
+        import jsonschema  # type: ignore
+    except Exception:
+        jsonschema = None
+    for key, row in sorted(json_rows.items()):
+        params = load_json_params(row).get("VR-023", {})
+        ref = params.get("schema_ref", "")
+        path = DOCS / ref
+        check(f"{key} has schema_ref", bool(ref), ref)
+        check(f"{key} schema file exists", path.exists(), str(path))
+        if not path.exists():
+            continue
+        try:
+            schema = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            check(f"{key} schema parses", False, str(exc))
+            continue
+        check(f"{key} schema parses", True)
+        check(f"{key} schema is a top-level array", schema.get("type") == "array", str(schema.get("type")))
+        check(f"{key} schema has required properties", bool(schema.get("items", {}).get("required")), "")
+        check(
+            f"{key} schema rejects unknown properties",
+            schema.get("items", {}).get("additionalProperties") is False,
+            str(schema.get("items", {}).get("additionalProperties")),
+        )
+        check(
+            f"{key} schema version is 1.0.0",
+            params.get("schema_version") == "1.0.0",
+            str(params.get("schema_version")),
+        )
+        if jsonschema is not None:
+            try:
+                jsonschema.Draft202012Validator.check_schema(schema)
+                check(f"{key} schema is valid JSON Schema 2020-12", True)
+            except Exception as exc:
+                check(f"{key} schema is valid JSON Schema 2020-12", False, str(exc)[:200])
+
+    # ------------------------------------------------------- write policy rules
+    system_only = {"common_created_by", "common_created_date"}
+    workflow_only = {
+        "common_status", "common_approved_by", "common_approval_date",
+        "common_reviewed_by", "common_review_date",
+    }
+    for key in sorted(system_only):
+        row = by_key.get(key)
+        if not row:
+            check(f"{key} exists for write policy", False)
+            continue
+        check(f"{key} write_policy is system_only", row["write_policy"] == "system_only", row["write_policy"])
+        check(f"{key} edit_permission is system_only", row["edit_permission"] == "system_only", row["edit_permission"])
+        check(f"{key} import/API ignores input", row["import_api_rule"] == "server_sets_ignore_input", row["import_api_rule"])
+    for key in sorted(workflow_only):
+        row = by_key.get(key)
+        if not row:
+            check(f"{key} exists for write policy", False)
+            continue
+        check(f"{key} write_policy is workflow_only", row["write_policy"] == "workflow_only", row["write_policy"])
+        check(f"{key} edit_permission is workflow_only", row["edit_permission"] == "workflow_only", row["edit_permission"])
+        check(f"{key} import/API is transition_only", row["import_api_rule"] == "transition_only", row["import_api_rule"])
+    ordinary = [r for r in rows if r["technical_key"] not in system_only | workflow_only]
+    check("all remaining fields are ordinary writes", all(r["write_policy"] == "ordinary" for r in ordinary), f"{len(ordinary)} fields")
+    check(
+        "all ordinary fields use admin_iso_records_manage",
+        all(r["edit_permission"] == "admin_iso_records_manage" for r in ordinary),
+        "",
+    )
+    check(
+        "every row has a write_policy",
+        all(r["write_policy"] in {"ordinary", "system_only", "workflow_only"} for r in rows),
+        "",
+    )
+    check(
+        "every row has an import_api_rule",
+        all(r["import_api_rule"] in {"validate_as_user_input", "server_sets_ignore_input", "transition_only"} for r in rows),
+        "",
+    )
+
+    # --------------------------------------------------------------- VR-027
+    cab = by_key.get("common_approved_by")
+    if cab:
+        params = load_json_params(cab).get("VR-027", {})
+        check(
+            "VR-027 override_permission is admin_iso_records_override",
+            params.get("override_permission") == "admin_iso_records_override",
+            str(params.get("override_permission")),
+        )
+        check("VR-027 requires a reason", params.get("require_reason") is True, str(params.get("require_reason")))
+        check("VR-027 reason length is at least 10", params.get("reason_min_length") == 10, str(params.get("reason_min_length")))
+        check("VR-027 writes an audit entry", params.get("audit") is True, str(params.get("audit")))
+    else:
+        check("common_approved_by exists", False)
+
+    # ----------------------------------------------------------- Greek coverage
+    check("all CSV rows carry G1_full_required", all(r["greek_coverage"] == "G1_full_required" for r in rows))
+    manifest = list(csv.DictReader(MANIFEST_PATH.open(encoding="utf-8-sig"))) if MANIFEST_PATH.exists() else []
+    manifest_keys = {m["key"] for m in manifest}
+    check("Greek manifest has 445 keys", len(manifest) == 445, f"found {len(manifest)}")
+    check("Greek manifest keys are unique", len(manifest_keys) == len(manifest), f"found {len(manifest_keys)} unique")
+    check(
+        "Greek manifest has 12 translated content-library keys",
+        sum(1 for m in manifest if m["namespace"] == "iso_content") == 12
+        and all(m["el"].strip() for m in manifest if m["namespace"] == "iso_content"),
+        str(sum(1 for m in manifest if m["namespace"] == "iso_content")),
+    )
+    check(
+        "Greek manifest has no pending_client_decision status",
+        all(
+            m["status"] in {
+                "required_before_M12", "not_required_reserved", "not_required_retired",
+            }
+            for m in manifest
+        ),
+    )
+    check(
+        "every required Greek manifest row is tied to G1",
+        all(
+            m["acceptance_gate"].startswith("G1") if m["status"] == "required_before_M12" else True
+            for m in manifest
+        ),
+    )
+    check(
+        "manifest contains every CSV field label key",
+        all(r["greek_key"] in manifest_keys for r in rows),
+    )
+    check(
+        "manifest contains every CSV help key",
+        all(r["help_key"] in manifest_keys for r in rows),
+    )
+    en_keys = php_keys(EN_LANG)
+    el_keys = php_keys(EL_LANG)
+    missing_el = sorted(set(en_keys) - set(el_keys))
+    check("el/iso_content.php has every en key", not missing_el, ",".join(missing_el[:10]))
+    required_point9_keys = [
+        "reimport_preserving", "replace_customized", "replace_reason", "replace_confirm",
+        "reimported_replaced", "changed_fields", "overlay_customizations", "conflicts",
+        "missing_default_links", "links_added", "rolled_back_with_conflicts", "rollback_conflicts",
+    ]
+    check(
+        "the 12 new el keys are present and non-empty",
+        all(k in el_keys and el_keys[k].strip() for k in required_point9_keys),
+        ",".join(k for k in required_point9_keys if k not in el_keys or not el_keys[k].strip()),
+    )
+
+    # -------------------------------------------------------------- YAML rules
+    if YAML_PATH.exists():
+        try:
+            import yaml  # type: ignore
+            ydata = yaml.safe_load(YAML_PATH.read_text(encoding="utf-8"))
+            check("validation-rules v1.2.0 parses", isinstance(ydata, dict))
+            check("validation-rules version is 1.2.0", str(ydata.get("version")) == "1.2.0", str(ydata.get("version")))
+            rules = {r["rule_id"]: r for r in ydata.get("rules", [])}
+            check(
+                "YAML VR-027 default override is admin_iso_records_override",
+                rules.get("VR-027", {}).get("parameters", {}).get("override_permission", {}).get("default")
+                == "admin_iso_records_override",
+            )
+            policies = ydata.get("field_write_policies", {})
+            check("YAML documents the seven field write policies", len(policies) == 7, str(len(policies)))
+            check(
+                "YAML marks common_created_date system_only",
+                policies.get("common_created_date", {}).get("write_policy") == "system_only",
+            )
+            check(
+                "YAML marks common_status workflow_only",
+                policies.get("common_status", {}).get("write_policy") == "workflow_only",
+            )
+            inst = {i["field_key"]: i for i in ydata.get("field_instances", [])}
+            check(
+                "YAML common_created_date uses Y-m-d H:i:s",
+                any(
+                    rule.get("rule_id") == "VR-004" and rule.get("parameters", {}).get("format") == "Y-m-d H:i:s"
+                    for rule in inst.get("common_created_date", {}).get("rules", [])
+                ),
+            )
+        except Exception as exc:
+            check("validation-rules v1.2.0 parses", False, str(exc)[:200])
+    else:
+        check("validation-rules.v1.2.0.yaml exists", False)
+
+    # ------------------------------------------------------------- permissions
+    if ROLES_PATH.exists():
+        roles = ROLES_PATH.read_text(encoding="utf-8")
+        check("roles matrix grants admin_iso_records_override to Admin", "admin_iso_records_override" in roles)
+        check(
+            "roles matrix restricts the override to Admin only",
+            bool(re.search(r"override[^\n]*\|\s*Yes\s*\|\s*No\s*\|\s*No\s*\|\s*No\s*\|", roles, re.I)),
+        )
+        check("roles matrix states approve is not an override", "not an approval permission" in roles or "not an override permission" in roles or "only; holding it does not allow self-approval" in roles)
+    else:
+        check("roles-permissions.v1.2.0.md exists", False)
+
+    # ----------------------------------------------------------------- Word
+    if not DOCX_PATH.exists():
+        check("Word specification v1.4 exists", False)
+    else:
+        check("Word specification v1.4 exists", True)
+        try:
+            from docx import Document  # type: ignore
+            doc = Document(str(DOCX_PATH))
+        except Exception as exc:
+            check("Word specification opens", False, str(exc)[:200])
+            doc = None
+        if doc is not None:
+            check("Word specification opens", True)
+            core = doc.core_properties
+            check("Word title says v1.4.0", "v1.4.0" in (core.title or ""), core.title or "")
+            cover = table_by_header(doc, "Item", "Detail", min_rows=5)
+            check(
+                "Word cover states version 1.4.0",
+                cover is not None and any("1.4.0" in r.cells[1].text for r in cover.rows),
+            )
+            revisions = table_by_header(doc, "Version", "Change", min_rows=5)
+            check(
+                "Word revision history has a 1.4.0 row",
+                revisions is not None and any(r.cells[0].text.strip() == "1.4.0" for r in revisions.rows),
+            )
+            text = docx_text(DOCX_PATH)
+            check("Word has the Point 9 response section", "Point 9 of the Client Review" in text)
+            check("Word has attachment policy 4.8", "4.8 Attachment policy" in text)
+            check("Word has JSON schema section 4.9", "4.9 JSON schema definitions" in text)
+            check("Word has Greek coverage 7.5", "7.5 Greek coverage commitment" in text)
+            check("Word has write policy 9.7", "9.7 Field write policies" in text)
+            check("Word has override section 9.8", "9.8 Override permission" in text)
+            check(
+                "Word no longer sets greek_coverage to pending_client_decision",
+                not re.search(r"greek_coverage\s*[:=]\s*pending_client_decision", text),
+            )
+            check(
+                "Word states the G1 Greek commitment",
+                "G1_full_required" in text or "G1 locked" in text or "G1 selected" in text or "selected G1" in text,
+            )
+            check("Word mentions admin_iso_records_override", "admin_iso_records_override" in text)
+
+            appendix = table_by_header(doc, "No", "Technical Key", min_rows=142)
+            if appendix is None:
+                check("Word Appendix B has 141 field rows", False, "table not found")
+            else:
+                word_keys = [r.cells[1].text.strip() for r in appendix.rows[1:] if r.cells[1].text.strip()]
+                check("Word Appendix B has 141 field rows", len(word_keys) == 141, f"found {len(word_keys)}")
+                check("Word Appendix B keys match the CSV", word_keys == [r["technical_key"] for r in rows])
+
+            field_table = table_by_header(doc, "Field", "Parameters", min_rows=10)
+            if field_table is None:
+                check("Word 4.6 field table found", False)
+            else:
+                fr = {r.cells[0].text.strip(): [c.text.strip() for c in r.cells] for r in field_table.rows[1:]}
+                check(
+                    "Word common_version lists VR-022",
+                    "VR-022" in fr.get("common_version", ["", "", ""])[2],
+                    str(fr.get("common_version")),
+                )
+                check(
+                    "Word plan_objective_target shows minimum 0",
+                    "min 0" in " ".join(fr.get("plan_objective_target", [])).lower(),
+                )
+                check(
+                    "Word common_created_date shows Y-m-d H:i:s",
+                    "Y-m-d H:i:s" in " ".join(fr.get("common_created_date", [])),
+                )
+
+            att_table = table_by_header(doc, "Field", "Allowed file types", min_rows=4)
+            if att_table is None:
+                check("Word 4.8 attachment table found", False)
+            else:
+                check("Word 4.8 attachment table found", True)
+                for r in att_table.rows[1:]:
+                    key = r.cells[0].text.strip()
+                    row = attachment_rows.get(key)
+                    if not row:
+                        check(f"Word attachment row {key} matches a CSV field", False)
+                        continue
+                    mimes = load_json_params(row).get("VR-010", {}).get("allowed_mime", [])
+                    cell = r.cells[4].text
+                    check(
+                        f"Word attachment MIME row {key} matches CSV",
+                        all(m in cell for m in mimes) and cell.count("application/") + cell.count("image/") >= len(mimes),
+                    )
+
+            json_table = table_by_header(doc, "Field", "Schema file", min_rows=7)
+            if json_table is None:
+                check("Word 4.9 JSON table found", False)
+            else:
+                check("Word 4.9 JSON table found", True)
+                word_json = {r.cells[0].text.strip(): r.cells[1].text.strip() for r in json_table.rows[1:]}
+                check("Word 4.9 lists all seven JSON fields", set(word_json) == set(json_rows))
+                for key in json_rows:
+                    check(
+                        f"Word 4.9 path for {key} is docs/schemas/",
+                        word_json.get(key, "").startswith("docs/schemas/"),
+                        word_json.get(key, ""),
+                    )
+
+            policy_table = table_by_header(doc, "Field", "write_policy", min_rows=7)
+            if policy_table is None:
+                check("Word 9.7 write policy table found", False)
+            else:
+                check("Word 9.7 write policy table found", True)
+                word_policies = {r.cells[0].text.strip(): r.cells[1].text.strip() for r in policy_table.rows[1:]}
+                for key in system_only:
+                    check(f"Word 9.7 {key} is system_only", word_policies.get(key) == "system_only", word_policies.get(key, ""))
+                for key in workflow_only:
+                    check(f"Word 9.7 {key} is workflow_only", word_policies.get(key) == "workflow_only", word_policies.get(key, ""))
+
+            override_table = table_by_header(doc, "Permission", "Holder", min_rows=1)
+            if override_table is None:
+                check("Word 9.8 override table found", False)
+            else:
+                found = any(
+                    r.cells[0].text.strip() == "admin_iso_records_override" and "Admin only" in r.cells[1].text
+                    for r in override_table.rows[1:]
+                )
+                check("Word 9.8 grants the override to Admin only", found)
+
+    # ---------------------------------------------------------------- summary
+    passed = sum(1 for ok, _, _ in RESULTS if ok)
+    failed = len(RESULTS) - passed
+    print()
+    print(f"PASS {passed}  FAIL {failed}  TOTAL {len(RESULTS)}")
+    if failed:
+        print("Failed checks:")
+        for ok, name, detail in RESULTS:
+            if not ok:
+                print("  - " + name + ((" — " + detail) if detail else ""))
+
+    if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        lines = [
+            "# M11 Point 9 Validation Report",
+            "",
+            "**Date:** 30 November 2026",
+            f"**Result:** PASS {passed} / FAIL {failed} / TOTAL {len(RESULTS)}",
+            "",
+            "| Result | Check | Detail |",
+            "|---|---|---|",
+        ]
+        for ok, name, detail in RESULTS:
+            safe_detail = detail.replace("|", "\\|")
+            lines.append(f"| {'PASS' if ok else 'FAIL'} | {name} | {safe_detail} |")
+        args.report.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("wrote report", args.report)
+
+    return 0 if failed == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

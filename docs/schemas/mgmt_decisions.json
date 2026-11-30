@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flinkiso:m11:mgmt_decisions:1.0.0",
+  "title": "Management Review Decisions",
+  "description": "One row per management review decision, with rationale, owner, due date and status (ISO 9001:2026 clause 9.3).",
+  "type": "array",
+  "minItems": 0,
+  "maxItems": 1000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "decision_id",
+      "decision",
+      "rationale",
+      "owner",
+      "due_date",
+      "status"
+    ],
+    "properties": {
+      "decision_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
+      "decision": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "rationale": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "owner": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "due_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "open",
+          "in_progress",
+          "completed",
+          "deferred",
+          "cancelled"
+        ]
+      },
+      "related_action": {
+        "type": "string",
+        "maxLength": 4000
+      },
+      "review_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      }
+    }
+  }
+}

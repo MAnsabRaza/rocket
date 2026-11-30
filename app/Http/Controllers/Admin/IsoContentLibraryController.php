@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class IsoContentLibraryController extends Controller
 {
@@ -48,17 +49,40 @@ class IsoContentLibraryController extends Controller
         $this->authorize('admin_iso_content_manage');
 
         $dryRun = (bool) $request->boolean('dry_run');
-        $preserve = (bool) $request->boolean('preserve');
+        $replaceCustomized = (bool) $request->boolean('replace_customized');
+        $replaceReason = null;
+
+        if ($replaceCustomized) {
+            $this->authorize('admin_iso_content_replace');
+            $request->merge(['replace_reason' => trim((string) $request->input('replace_reason', ''))]);
+            $request->validate([
+                'replace_reason' => 'required|string|min:12|max:500',
+            ]);
+            $replaceReason = (string) $request->input('replace_reason');
+        }
 
         try {
-            $report = $this->importer->importAll(auth()->id(), $dryRun, $preserve);
+            $report = $this->importer->importAll(auth()->id(), $dryRun, $replaceCustomized);
             if ($dryRun) {
                 return back()->with('iso_dry_run', $report->toArray());
             }
             session(['iso_last_import_report' => $report]);
-            $msg = $preserve
-                ? trans('iso_content.reimported_preserved')
-                : trans('iso_content.reimported');
+            if ($replaceCustomized) {
+                Log::warning('Authorized ISO content defaults replacement completed', [
+                    'user_id' => auth()->id(),
+                    'reason' => $replaceReason,
+                    'replaced' => [
+                        'workflows' => $report->workflows?->replacedKeys ?? [],
+                        'checklists' => $report->checklists?->replacedKeys ?? [],
+                        'kpis' => $report->kpis?->replacedKeys ?? [],
+                        'risks' => $report->risks?->replacedKeys ?? [],
+                        'forms' => $report->forms?->replacedKeys ?? [],
+                    ],
+                ]);
+            }
+            $msg = $replaceCustomized
+                ? trans('iso_content.reimported_replaced')
+                : trans('iso_content.reimported_preserved');
             return back()->with('iso_status', $msg)->with('iso_last_report', $report->toArray());
         } catch (\Throwable $e) {
             return back()->withErrors(['iso' => [$e->getMessage()]]);
@@ -75,9 +99,12 @@ class IsoContentLibraryController extends Controller
         }
 
         try {
-            $this->importer->rollbackImport($report, auth()->id());
+            $conflicts = $this->importer->rollbackImport($report, auth()->id());
             session()->forget('iso_last_import_report');
-            return back()->with('iso_status', trans('iso_content.rolled_back'));
+            $message = empty($conflicts)
+                ? trans('iso_content.rolled_back')
+                : trans('iso_content.rolled_back_with_conflicts', ['count' => count($conflicts)]);
+            return back()->with('iso_status', $message)->with('iso_rollback_conflicts', $conflicts);
         } catch (\Throwable $e) {
             return back()->withErrors(['iso' => [$e->getMessage()]]);
         }
@@ -155,9 +182,10 @@ class IsoContentLibraryController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($item, $type, $row) {
-                $this->pushHistory($item);
-                $this->importer->importRow($type, $row, auth()->id());
+            DB::transaction(function () use ($type, $row) {
+                // The explicit Edit submission is authorized by manage permission;
+                // the import service records one history snapshot before applying it.
+                $this->importer->importRow($type, $row, auth()->id(), replaceCustomized: true);
             });
         } catch (\Throwable $e) {
             return back()->withInput()->withErrors(['iso' => [$e->getMessage()]]);

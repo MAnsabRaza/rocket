@@ -1010,6 +1010,7 @@ class PermissionsTableSeeder extends Seeder
             'admin_iso_content',
             'admin_iso_content_list',
             'admin_iso_content_manage',
+            'admin_iso_content_replace',
         ])->pluck('id');
 
         foreach ($isoContentSectionIds as $isoSectionId) {

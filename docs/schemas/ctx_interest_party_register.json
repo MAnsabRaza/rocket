@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:flinkiso:m11:ctx_interest_party_register:1.0.0",
+  "title": "Interested Party Register",
+  "description": "One row per interested party and its needs, expectations, monitoring method and review cycle (ISO 9001:2026 clause 4.2).",
+  "type": "array",
+  "minItems": 0,
+  "maxItems": 1000,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "party_name",
+      "party_type",
+      "needs_expectations",
+      "monitoring_method",
+      "review_frequency"
+    ],
+    "properties": {
+      "party_id": {
+        "type": "string",
+        "maxLength": 100
+      },
+      "party_name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255
+      },
+      "party_type": {
+        "type": "string",
+        "enum": [
+          "customer",
+          "supplier",
+          "employee",
+          "regulator",
+          "community",
+          "shareholder",
+          "other"
+        ]
+      },
+      "needs_expectations": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "monitoring_method": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      },
+      "review_frequency": {
+        "type": "string",
+        "enum": [
+          "monthly",
+          "quarterly",
+          "semi_annual",
+          "annual",
+          "event_driven"
+        ]
+      },
+      "related_process": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "responsible_person": {
+        "type": "string",
+        "maxLength": 255
+      },
+      "last_review_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "next_review_date": {
+        "type": "string",
+        "format": "date",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "notes": {
+        "type": "string",
+        "maxLength": 4000
+      }
+    }
+  }
+}
