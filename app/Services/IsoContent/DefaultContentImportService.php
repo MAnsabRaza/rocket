@@ -466,7 +466,8 @@ class DefaultContentImportService
             if (!$initializeOverlay) continue;
 
             $maxOrder++;
-            $this->linkLibraryItem($draft, $item['type'], $item['model'], $maxOrder, $item['data']);
+            $extraData = isset($item['data']) && is_array($item['data']) ? $item['data'] : [];
+            $this->linkLibraryItem($draft, $item['type'], $item['model'], $maxOrder, $extraData);
             $sync['added']++;
         }
 

@@ -35,7 +35,7 @@ echo
 section() { echo; echo "===== $1 ====="; }
 
 section "1. CakePHP roots and entry point"
-for p in "$CAKE" "$CAKE/app" "$CAKE/Flinkiso" "$CAKE/Flinkiso/app" "$CAKE/app/webroot" "$CAKE/Flinkiso/app/webroot"; do
+for p in "$CAKE" "$CAKE/app" "$CAKE/app/webroot" "$CAKE/app/webroot/app" "$CAKE/app/webroot/app/webroot"; do
     if [ -e "$p" ]; then
         printf 'exists  %s -> %s\n' "$p" "$(readlink -f "$p")"
         stat -c '        mtime=%y size=%s %n' "$p" 2>/dev/null || true
@@ -54,7 +54,7 @@ done
 echo
 echo "-- key file comparison: flat vs nested --"
 for rel in app/Model/AppModel.php app/Controller/AppController.php app/Controller/CustomTablesController.php; do
-    for base in "$CAKE" "$CAKE/Flinkiso"; do
+    for base in "$CAKE" "$CAKE/app/webroot"; do
         f="$base/$rel"
         if [ -f "$f" ]; then
             printf '%-95s %s %s\n' "$f" "$(md5sum "$f" | cut -d' ' -f1)" "$(stat -c '%s bytes, %y' "$f")"
@@ -65,10 +65,14 @@ for rel in app/Model/AppModel.php app/Controller/AppController.php app/Controlle
 done
 
 echo
-echo "-- builder code markers (0 = feature not in this tree) --"
-for base in "$CAKE" "$CAKE/Flinkiso"; do
+echo "-- builder code in CustomTablesController.php --"
+for base in "$CAKE" "$CAKE/app/webroot"; do
     f="$base/app/Controller/CustomTablesController.php"
-    [ -f "$f" ] && echo "$f: $(grep -c 'm9Tx\|M9BuilderAbort\|builder_committed' "$f")"
+    if [ -f "$f" ]; then
+        echo "$f"
+        echo "   M9 transaction markers: $(grep -c 'm9Tx\|M9BuilderAbort\|builder_committed' "$f")"
+        echo "   legacy builder methods: $(grep -c 'function _add_new_table\|function recreate\|function add_child' "$f")"
+    fi
 done
 
 echo
@@ -76,7 +80,7 @@ echo "-- production stack frames (proves which tree executed) --"
 LOG="$CAKE/app/tmp/logs/error.log"
 if [ -f "$LOG" ]; then
     echo "flat-tree frames:   $(grep -c "/flinkiso\.dctrd\.us/app/\|/flinkiso\.dctrd\.us/lib/" "$LOG")"
-    echo "nested-tree frames: $(grep -c "/flinkiso\.dctrd\.us/Flinkiso/" "$LOG")"
+    echo "web-root copy frames: $(grep -c "/flinkiso\.dctrd\.us/app/webroot/app/" "$LOG")"
 else
     echo "error.log not found at $LOG"
 fi
@@ -88,7 +92,7 @@ echo
 echo "-- app/tmp/logs --"
 ls -la "$CAKE/app/tmp/logs" 2>/dev/null
 echo
-for f in "$CAKE/app/tmp/logs/m9_access.log" "$CAKE/Flinkiso/app/tmp/logs/m9_access.log"; do
+for f in "$CAKE/app/tmp/logs/m9_access.log" "$CAKE/app/webroot/app/tmp/logs/m9_access.log"; do
     if [ -f "$f" ]; then
         echo "$f: $(wc -l < "$f") lines, first=$(head -1 "$f" | cut -f1), last=$(tail -1 "$f" | cut -f1)"
     else
@@ -96,7 +100,7 @@ for f in "$CAKE/app/tmp/logs/m9_access.log" "$CAKE/Flinkiso/app/tmp/logs/m9_acce
     fi
 done
 echo
-for d in "$CAKE/app/tmp/m9_builder" "$CAKE/Flinkiso/app/tmp/m9_builder"; do
+for d in "$CAKE/app/tmp/m9_builder" "$CAKE/app/webroot/app/tmp/m9_builder"; do
     if [ -d "$d" ]; then
         echo "$d: present, entries=$(find "$d" -mindepth 1 -maxdepth 1 | wc -l)"
     else
