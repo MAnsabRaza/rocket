@@ -67,7 +67,10 @@ class IsoOverlayController extends Controller
             return $this->notFound('Published version not found.');
         }
 
+        // Keep the historical hash payload unchanged. Library history is an
+        // additive sidecar so old hash schemes retain their canonical format.
         return response()->json(['data' => $this->service->snapshot($version) + [
+            'historical_library_snapshots' => $this->service->historicalLibrarySnapshots($version),
             'status' => $version->status,
             'content_hash' => $version->content_hash,
             'hash_scheme' => $version->hashScheme(),

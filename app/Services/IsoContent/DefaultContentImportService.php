@@ -311,7 +311,10 @@ class DefaultContentImportService
                 }
 
                 foreach (array_reverse($mr->mutations) as $mutation) {
-                    $row = $class::withTrashed()->find($mutation['id'] ?? null);
+                    // Serialize rollback against edits/deletes to this exact row.
+                    // A later writer either finishes before this read (and fails
+                    // the batch hash check) or waits until compensation commits.
+                    $row = $class::withTrashed()->whereKey($mutation['id'] ?? null)->lockForUpdate()->first();
                     if (!$row) {
                         $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'record_missing'];
                         continue;
@@ -329,6 +332,10 @@ class DefaultContentImportService
                             continue;
                         }
                         DB::table($row->getTable())->where('id', $row->getKey())->update(Arr::except($before, ['id']));
+                        $restored = $class::withTrashed()->whereKey($row->getKey())->lockForUpdate()->first();
+                        if (!$restored || !hash_equals($this->stateHash($before), $this->stateHash($restored->getAttributes()))) {
+                            throw new \RuntimeException("Rollback restore could not be verified for {$prop}:{$mutation['technical_key']}.");
+                        }
                     } elseif (($mutation['operation'] ?? null) === 'created') {
                         $referenced = IsoOverlayItem::query()->where('ref_table', $row->getTable())->where('ref_id', (string) $row->getKey())->exists();
                         if ($referenced) {
@@ -336,7 +343,13 @@ class DefaultContentImportService
                             continue;
                         }
                         if (method_exists($row, 'trashed') && $row->trashed()) continue;
-                        $row->delete();
+                        if (!$row->delete()) {
+                            throw new \RuntimeException("Rollback soft-delete failed for {$prop}:{$mutation['technical_key']}.");
+                        }
+                        $deleted = $class::withTrashed()->whereKey($row->getKey())->first();
+                        if (!$deleted || !method_exists($deleted, 'trashed') || !$deleted->trashed()) {
+                            throw new \RuntimeException("Rollback soft-delete could not be verified for {$prop}:{$mutation['technical_key']}.");
+                        }
                     }
                 }
             }
@@ -675,8 +688,11 @@ class DefaultContentImportService
         if (!$state) return [];
 
         $conflicts = [];
-        $overlay = IsoOverlay::find($state['overlay_id'] ?? null);
-        $version = IsoOverlayVersion::find($state['version_id'] ?? null);
+        // Match OverlayService's aggregate lock order: overlay, version, items.
+        $overlay = IsoOverlay::whereKey($state['overlay_id'] ?? null)->lockForUpdate()->first();
+        $version = $overlay
+            ? IsoOverlayVersion::where('overlay_id', $overlay->id)->whereKey($state['version_id'] ?? null)->lockForUpdate()->first()
+            : null;
         if (!$overlay || !$version) {
             return [['module' => 'overlay', 'reason' => 'overlay_or_version_missing']];
         }
@@ -685,7 +701,8 @@ class DefaultContentImportService
             return [['module' => 'overlay', 'reason' => 'version_no_longer_draft']];
         }
 
-        $itemsState = $version->items()->get()->map(fn (IsoOverlayItem $item) => $item->getAttributes())->all();
+        $lockedItems = $version->items()->lockForUpdate()->get();
+        $itemsState = $lockedItems->map(fn (IsoOverlayItem $item) => $item->getAttributes())->all();
         $wholeVersionUnchanged = hash_equals((string) ($state['version_after_hash'] ?? ''), $this->stateHash($version->getAttributes()))
             && hash_equals((string) ($state['version_items_after_hash'] ?? ''), $this->stateHash($itemsState));
         $hasAssignment = $overlay->assignments()->exists();
@@ -697,14 +714,22 @@ class DefaultContentImportService
         }
 
         if ($wholeVersionUnchanged) {
-            foreach ($version->items()->get() as $item) $item->delete();
-            $version->delete();
+            foreach ($lockedItems as $item) {
+                if (!$item->delete() || IsoOverlayItem::whereKey($item->id)->exists()) {
+                    throw new \RuntimeException("Rollback could not remove imported overlay item {$item->id}.");
+                }
+            }
+            if (!$version->delete() || IsoOverlayVersion::whereKey($version->id)->exists()) {
+                throw new \RuntimeException("Rollback could not remove imported overlay draft {$version->id}.");
+            }
         } else {
             foreach ($state['created_items'] ?? [] as $created) {
-                $item = IsoOverlayItem::find($created['id'] ?? null);
+                $item = $lockedItems->firstWhere('id', $created['id'] ?? null);
                 if (!$item) continue;
                 if ($item->version_id == $version->id && hash_equals((string) ($created['after_hash'] ?? ''), $this->stateHash($item->getAttributes()))) {
-                    $item->delete();
+                    if (!$item->delete() || IsoOverlayItem::whereKey($item->id)->exists()) {
+                        throw new \RuntimeException("Rollback could not remove imported overlay item {$item->id}.");
+                    }
                 } else {
                     $conflicts[] = ['module' => 'overlay', 'item_id' => $created['id'] ?? null, 'reason' => 'overlay_item_changed_after_import'];
                 }
@@ -718,7 +743,9 @@ class DefaultContentImportService
 
         if (($state['overlay_created'] ?? false) && !$hasAssignment && !$overlay->versions()->exists()) {
             if (hash_equals((string) ($state['overlay_after_hash'] ?? ''), $this->stateHash($overlay->fresh()->getAttributes()))) {
-                $overlay->delete();
+                if (!$overlay->delete() || IsoOverlay::whereKey($overlay->id)->exists()) {
+                    throw new \RuntimeException("Rollback could not remove the imported ISO overlay {$overlay->id}.");
+                }
             } else {
                 $conflicts[] = ['module' => 'overlay', 'reason' => 'new_overlay_changed_after_import'];
             }

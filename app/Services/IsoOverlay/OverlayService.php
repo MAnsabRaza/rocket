@@ -523,7 +523,7 @@ class OverlayService
                     if ($scheme >= 4) {
                         $librarySnapshot = $item->library_snapshot;
                     } elseif ($scheme === 3) {
-                        $resolved = $this->legacyLibraryState($item->ref_table, (string)$item->ref_id, $version);
+                        $resolved = $this->legacyLibraryStateForItem($item, $version);
                         $librarySnapshot = $resolved['snapshot'] ?? null;
                         $refContentHash = $resolved['hash'] ?? null;
                     }
@@ -569,6 +569,58 @@ class OverlayService
     {
         $scheme = $scheme ?? $version->hashScheme();
         return hash('sha256', json_encode($this->buildSnapshot($version, $scheme), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Build an auxiliary pin for a scheme-3 library reference only after its
+     * original published hash has been verified. The pin is deliberately kept
+     * outside the legacy canonical form so no historical content hash changes.
+     */
+    public function authenticatedLegacySnapshotPin(IsoOverlayItem $item, IsoOverlayVersion $version): ?array
+    {
+        if ($version->hashScheme() !== 3 || $version->isDraft() || !$this->verifyIntegrity($version)) {
+            return null;
+        }
+
+        $resolved = $this->legacyLibraryState($item->ref_table, (string)$item->ref_id, $version);
+        if (!$resolved || empty($resolved['hash_state'])) return null;
+
+        return [
+            'format' => 'legacy-scheme-3-v1',
+            'hash_state' => $resolved['hash_state'],
+        ];
+    }
+
+    /** Return publication-time library content separately from the hash canonical form. */
+    public function historicalLibrarySnapshots(IsoOverlayVersion $version): array
+    {
+        $scheme = $version->hashScheme();
+        $snapshots = [];
+        foreach ($version->items()->get() as $item) {
+            if ($item->ref_source !== 'library' || !$item->ref_table || !$item->ref_id) continue;
+
+            if ($scheme >= 4) {
+                $content = is_array($item->library_snapshot) ? $item->library_snapshot : null;
+                $source = $content === null ? 'missing_publication_snapshot' : 'publication_snapshot';
+            } elseif ($scheme === 3) {
+                $resolved = $this->legacyLibraryStateForItem($item, $version);
+                $content = $resolved['snapshot'] ?? null;
+                $source = !empty($resolved['pinned']) ? 'authenticated_legacy_snapshot' : ($content === null ? 'unavailable' : 'version_history');
+            } else {
+                $content = null;
+                $source = 'legacy_scheme_has_no_authenticated_library_content';
+            }
+
+            $snapshots[] = [
+                'type' => $item->type,
+                'key' => $item->key,
+                'ref_table' => $item->ref_table,
+                'ref_id' => $item->ref_id,
+                'source' => $source,
+                'content' => $content,
+            ];
+        }
+        return $snapshots;
     }
 
     /**
@@ -894,6 +946,27 @@ class OverlayService
         return $this->sortKeys($snapshot);
     }
 
+    /** Resolve a scheme-3 ref from its authenticated pin, or legacy history until pinned. */
+    private function legacyLibraryStateForItem(IsoOverlayItem $item, IsoOverlayVersion $version): ?array
+    {
+        $pin = $item->library_snapshot;
+        if (is_array($pin) && ($pin['format'] ?? null) === 'legacy-scheme-3-v1'
+            && is_array($pin['hash_state'] ?? null)) {
+            $hashState = $pin['hash_state'];
+            ksort($hashState);
+            $hash = hash('sha256', json_encode($hashState, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $class = $this->libraryModel((string)$item->ref_table);
+            if (!$class) return null;
+            $record = new $class();
+            $record->forceFill($hashState);
+            $snapshot = $record->toArray();
+            unset($snapshot['created_at'], $snapshot['updated_at'], $snapshot['deleted_at'], $snapshot['version_history']);
+            return ['snapshot' => $this->sortKeys($snapshot), 'hash' => $hash, 'hash_state' => $hashState, 'pinned' => true];
+        }
+
+        return $this->legacyLibraryState((string)$item->ref_table, (string)$item->ref_id, $version);
+    }
+
     /**
      * Rebuild the library state a legacy scheme 1-3 version referenced. M9
      * version_history stores the pre-update data, so the first entry after
@@ -943,7 +1016,7 @@ class OverlayService
 
         $snapshot = $record->toArray();
         unset($snapshot['created_at'], $snapshot['updated_at'], $snapshot['deleted_at'], $snapshot['version_history']);
-        return ['snapshot' => $this->sortKeys($snapshot), 'hash' => $hash];
+        return ['snapshot' => $this->sortKeys($snapshot), 'hash' => $hash, 'hash_state' => $attributes, 'pinned' => false];
     }
 
     private function legacyJsonText($value): string

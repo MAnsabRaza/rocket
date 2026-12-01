@@ -221,6 +221,34 @@ def main() -> int:
             except Exception as exc:
                 check(f"{key} schema is valid JSON Schema 2020-12", False, str(exc)[:200])
 
+    # ------------------------------------------------- combined JSON bundle
+    bundle_path = DOCS / "M11_JSON_Schemas_v1.0.0.json"
+    check("combined JSON bundle exists", bundle_path.exists(), str(bundle_path))
+    if bundle_path.exists():
+        try:
+            bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+            check("combined JSON bundle parses", True)
+            check("combined JSON bundle version is 1.0.0", str(bundle.get("version")) == "1.0.0", str(bundle.get("version")))
+            bundled = bundle.get("field_schemas", {})
+            check("combined JSON bundle has all seven schemas", set(bundled) == set(json_rows), ",".join(sorted(bundled)))
+            for key, row in sorted(json_rows.items()):
+                schema = bundled.get(key)
+                check(f"combined bundle contains {key}", schema is not None)
+                if schema is None:
+                    continue
+                individual_path = DOCS / load_json_params(row).get("VR-023", {}).get("schema_ref", "")
+                if individual_path.exists():
+                    individual = json.loads(individual_path.read_text(encoding="utf-8"))
+                    check(f"combined {key} matches its individual schema", schema == individual)
+                if jsonschema is not None:
+                    try:
+                        jsonschema.Draft202012Validator.check_schema(schema)
+                        check(f"combined {key} is valid JSON Schema 2020-12", True)
+                    except Exception as exc:
+                        check(f"combined {key} is valid JSON Schema 2020-12", False, str(exc)[:200])
+        except Exception as exc:
+            check("combined JSON bundle parses", False, str(exc)[:200])
+
     # ------------------------------------------------------- write policy rules
     system_only = {"common_created_by", "common_created_date"}
     workflow_only = {
@@ -396,14 +424,17 @@ def main() -> int:
                 cover is not None and any("1.4.0" in r.cells[1].text for r in cover.rows),
             )
             revisions = table_by_header(doc, "Version", "Change", min_rows=5)
-            check(
-                "Word revision history has a 1.4.0 row",
-                revisions is not None and any(r.cells[0].text.strip() == "1.4.0" for r in revisions.rows),
-            )
+            check("Word has no internal revision-history table", revisions is None)
             text = docx_text(DOCX_PATH)
-            check("Word has the Point 9 response section", "Point 9 of the Client Review" in text)
+            check("Word omits the Point 9 response table", "Point 9 of the Client Review" not in text)
+            check("Word omits the earlier review-response table", "Response to Client Review Points" not in text)
+            check("Word omits the previous-clarification notes", "Previous Clarifications" not in text)
+            check("Word omits the code-status section", "Current Code Status" not in text)
             check("Word has attachment policy 4.8", "4.8 Attachment policy" in text)
             check("Word has JSON schema section 4.9", "4.9 JSON schema definitions" in text)
+            check("Word has Appendix C JSON appendix", "Appendix C - JSON Schema Definitions" in text)
+            check("Word appendix names the combined JSON file", "M11_JSON_Schemas_v1.0.0.json" in text)
+            check("Word appendix names all seven JSON fields", all(k in text for k in json_rows))
             check("Word has Greek coverage 7.5", "7.5 Greek coverage commitment" in text)
             check("Word has write policy 9.7", "9.7 Field write policies" in text)
             check("Word has override section 9.8", "9.8 Override permission" in text)
@@ -424,6 +455,16 @@ def main() -> int:
                 word_keys = [r.cells[1].text.strip() for r in appendix.rows[1:] if r.cells[1].text.strip()]
                 check("Word Appendix B has 141 field rows", len(word_keys) == 141, f"found {len(word_keys)}")
                 check("Word Appendix B keys match the CSV", word_keys == [r["technical_key"] for r in rows])
+                expected_rows = [
+                    [
+                        r["field_no"], r["technical_key"], r["label_en"], r["data_type"],
+                        r["required_rule"], r["validation_rules"], r["clause_mapping"],
+                        r["module"], r["lookup_source"], r["field_group"],
+                    ]
+                    for r in rows
+                ]
+                actual_rows = [[c.text.strip() for c in row.cells] for row in appendix.rows[1:]]
+                check("Word Appendix B row values match the CSV", actual_rows == expected_rows)
 
             field_table = table_by_header(doc, "Field", "Parameters", min_rows=10)
             if field_table is None:
@@ -476,6 +517,24 @@ def main() -> int:
                         word_json.get(key, ""),
                     )
 
+            app_c_tables = doc.tables[-7:]
+            if len(app_c_tables) == 7:
+                try:
+                    word_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+                    for key, table in zip(json_rows, app_c_tables):
+                        try:
+                            word_schema = json.loads(table.rows[0].cells[0].text)
+                            check(
+                                f"Word Appendix C {key} matches the combined JSON",
+                                word_schema == word_bundle["field_schemas"].get(key),
+                            )
+                        except Exception as exc:
+                            check(f"Word Appendix C {key} parses", False, str(exc)[:160])
+                except Exception as exc:
+                    check("Word Appendix C bundle parses", False, str(exc)[:160])
+            else:
+                check("Word Appendix C has seven schema tables", False, f"found {len(app_c_tables)}")
+
             policy_table = table_by_header(doc, "Field", "write_policy", min_rows=7)
             if policy_table is None:
                 check("Word 9.7 write policy table found", False)
@@ -496,6 +555,21 @@ def main() -> int:
                     for r in override_table.rows[1:]
                 )
                 check("Word 9.8 grants the override to Admin only", found)
+
+    # ------------------------------------------------------- delivery package
+    delivery = ROOT.parents[1] / "M11_Delivery_v1.4.0"
+    check("delivery folder exists", delivery.is_dir(), str(delivery))
+    if delivery.is_dir():
+        pairs = [
+            ("M11_ISO_Catalog_Matrix_v1.4.0_Complete.docx", DOCX_PATH),
+            ("M11_Field_Dictionary_v1.4.0.csv", CSV_PATH),
+            ("M11_JSON_Schemas_v1.0.0.json", DOCS / "M11_JSON_Schemas_v1.0.0.json"),
+        ]
+        for name, source in pairs:
+            target = delivery / name
+            check(f"delivery contains {name}", target.exists(), str(target))
+            if target.exists() and source.exists():
+                check(f"delivery {name} matches the validated source", target.read_bytes() == source.read_bytes())
 
     # ---------------------------------------------------------------- summary
     passed = sum(1 for ok, _, _ in RESULTS if ok)
