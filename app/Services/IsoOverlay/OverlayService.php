@@ -267,7 +267,10 @@ class OverlayService
             // Pin each local-library reference before hashing. Published overlay
             // versions then own the exact library content they were approved with.
             $this->pinLibrarySnapshots($v);
-            $hash = $this->contentHash($v, IsoOverlayVersion::HASH_SCHEME);
+            // Use a locking/current read for the canonical rows. A plain SELECT
+            // can reuse an older InnoDB repeatable-read snapshot after waiting
+            // for a concurrent draft edit to release the aggregate locks.
+            $hash = $this->contentHash($v, IsoOverlayVersion::HASH_SCHEME, true);
             $v->fill([
                 'status' => IsoOverlayVersion::PUBLISHED,
                 'content_hash' => $hash,
@@ -506,15 +509,19 @@ class OverlayService
      * Canonical, ordered content of a version. Schemes 1-3 are verified against
      * their publication-time library history; scheme 4 hashes pinned snapshots.
      */
-    public function snapshot(IsoOverlayVersion $version, ?int $scheme = null): array
+    public function snapshot(IsoOverlayVersion $version, ?int $scheme = null, bool $currentRead = false): array
     {
         $scheme = $scheme ?? $version->hashScheme();
-        return $this->buildSnapshot($version, $scheme);
+        return $this->buildSnapshot($version, $scheme, $currentRead);
     }
 
-    private function buildSnapshot(IsoOverlayVersion $version, int $scheme): array
+    private function buildSnapshot(IsoOverlayVersion $version, int $scheme, bool $currentRead = false): array
     {
-        $items = IsoOverlayItem::where('version_id', $version->id)->orderBy('type')->orderBy('key')->get()
+        $itemsQuery = IsoOverlayItem::where('version_id', $version->id)->orderBy('type')->orderBy('key');
+        if ($currentRead) {
+            $itemsQuery->lockForUpdate();
+        }
+        $items = $itemsQuery->get()
             ->map(function (IsoOverlayItem $item) use ($version, $scheme) {
                 $isLibraryReference = $item->ref_source === 'library' && $item->ref_table && $item->ref_id;
                 $librarySnapshot = null;
@@ -565,10 +572,10 @@ class OverlayService
         return $snapshot;
     }
 
-    public function contentHash(IsoOverlayVersion $version, ?int $scheme = null): string
+    public function contentHash(IsoOverlayVersion $version, ?int $scheme = null, bool $currentRead = false): string
     {
         $scheme = $scheme ?? $version->hashScheme();
-        return hash('sha256', json_encode($this->buildSnapshot($version, $scheme), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return hash('sha256', json_encode($this->buildSnapshot($version, $scheme, $currentRead), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     /**
@@ -684,7 +691,7 @@ class OverlayService
     private function integrityMatches(IsoOverlayVersion $version): bool
     {
         return !$version->isDraft() && (bool)$version->content_hash
-            && hash_equals($version->content_hash, $this->contentHash($version));
+            && hash_equals($version->content_hash, $this->contentHash($version, null, true));
     }
 
     /**
