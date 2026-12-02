@@ -451,6 +451,118 @@ class OverlayService
         });
     }
 
+    /**
+     * Exceptional quarantine for the known unrecoverable M8 test overlay.
+     * This deliberately does not rewrite hashes, version content, or items.
+     * It refuses to proceed if any assignment or draft exists.
+     */
+    public function exceptionallyArchiveM8TestOverlay(string $code, string $reason, string $actor): array
+    {
+        if ($code !== 'm8-staging-test') {
+            throw new OverlayException('Exceptional archive refused.', ['This procedure is restricted to m8-staging-test.']);
+        }
+        if (trim($reason) === '' || trim($actor) === '') {
+            throw new OverlayException('Exceptional archive refused.', ['An audit reason and operator identity are required.']);
+        }
+
+        return DB::transaction(function () use ($code, $reason, $actor) {
+            $overlay = IsoOverlay::where('code', $code)->lockForUpdate()->firstOrFail();
+            $assignments = IsoOverlayAssignment::where('overlay_id', $overlay->id)->orderBy('id')->lockForUpdate()->get();
+            if ($assignments->isNotEmpty()) {
+                $refs = $assignments->map(fn (IsoOverlayAssignment $assignment) =>
+                    $assignment->target_type . ':' . $assignment->target_ref . ($assignment->is_active ? ' (active)' : ' (inactive)')
+                )->all();
+                throw new OverlayException('Exceptional archive refused: operational dependencies exist.', $refs);
+            }
+
+            $versions = IsoOverlayVersion::where('overlay_id', $overlay->id)->orderBy('id')->lockForUpdate()->get();
+            if ($versions->contains(fn (IsoOverlayVersion $version) => $version->status === IsoOverlayVersion::DRAFT)) {
+                throw new OverlayException('Exceptional archive refused: a draft version exists.', ['Draft versions are not part of this historical quarantine procedure.']);
+            }
+            if ($versions->contains(fn (IsoOverlayVersion $version) => !in_array($version->status, [IsoOverlayVersion::PUBLISHED, IsoOverlayVersion::ARCHIVED], true))) {
+                throw new OverlayException('Exceptional archive refused: unsupported version state exists.');
+            }
+            $published = $versions->where('status', IsoOverlayVersion::PUBLISHED)->values();
+            $previouslyArchivedIds = $versions->where('status', IsoOverlayVersion::ARCHIVED)->pluck('id')->all();
+            if ($published->isEmpty()) {
+                throw new OverlayException('Exceptional archive refused: no published versions remain to archive.');
+            }
+
+            $itemsByVersion = [];
+            foreach ($versions as $version) {
+                $itemsByVersion[$version->id] = $version->items()->orderBy('id')->lockForUpdate()->get();
+            }
+
+            $integrity = [];
+            foreach ($published as $version) {
+                // Under the aggregate locks, record a read-only integrity result. Failure is
+                // expected for this exception and never changes or replaces the stored hash.
+                $integrity[$version->id] = $this->integrityMatches($version);
+            }
+            if (!in_array(false, $integrity, true)) {
+                throw new OverlayException('Exceptional archive refused: all published versions verify normally.', ['Use the standard archive procedure for verifiable versions.']);
+            }
+
+            $before = [
+                'is_active' => (bool)$overlay->is_active,
+                'current_version_id' => $overlay->current_version_id,
+            ];
+            if ($overlay->is_active) {
+                $overlay->is_active = false;
+                $overlay->save();
+            }
+            $this->audit('exception_deactivated', $overlay, null, null, null, null, [
+                'code' => $code,
+                'reason' => trim($reason),
+                'actor' => trim($actor),
+                'before' => $before,
+                'after' => ['is_active' => false, 'current_version_id' => $overlay->current_version_id],
+                'assignment_dependency_count' => 0,
+                'preserved_version_ids' => $versions->pluck('id')->all(),
+            ]);
+
+            $archived = [];
+            foreach ($published as $version) {
+                $storedHash = $version->content_hash;
+                $storedScheme = $version->hash_scheme;
+                $wasValid = $integrity[$version->id];
+                $version->fill([
+                    'status' => IsoOverlayVersion::ARCHIVED,
+                    'archived_at' => now(),
+                    'archived_by' => null,
+                ])->save();
+
+                $this->audit('exception_archived', $overlay, $version, null,
+                    $storedHash, $storedHash, [
+                        'code' => $code,
+                        'reason' => trim($reason),
+                        'actor' => trim($actor),
+                        'integrity_at_archive' => $wasValid,
+                        'hash_scheme' => $storedScheme,
+                        'stored_hash_preserved' => true,
+                        'item_count' => $itemsByVersion[$version->id]->count(),
+                        'items_preserved' => true,
+                    ]);
+                $archived[] = [
+                    'version_id' => $version->id,
+                    'version_no' => $version->version_no,
+                    'hash_scheme' => $storedScheme,
+                    'integrity' => $wasValid,
+                    'content_hash' => $storedHash,
+                ];
+            }
+
+            return [
+                'overlay_id' => $overlay->id,
+                'code' => $code,
+                'is_active' => false,
+                'current_version_id' => $overlay->current_version_id,
+                'archived_versions' => $archived,
+                'previously_archived_versions_preserved' => $previouslyArchivedIds,
+            ];
+        });
+    }
+
     // ---------------------------------------------------------------- assignments
 
     public function assign(IsoOverlay $overlay, string $targetType, string $targetRef, ?int $userId = null): IsoOverlayAssignment

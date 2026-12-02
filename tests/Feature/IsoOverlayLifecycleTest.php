@@ -320,6 +320,103 @@ class IsoOverlayLifecycleTest extends TestCase
         $this->assertSame($v2->id, $overlay->fresh()->current_version_id);
     }
 
+    public function test_exceptional_m8_archive_preserves_unverifiable_versions_hashes_and_items(): void
+    {
+        $overlay = $this->svc->createOverlay([
+            'code' => 'm8-staging-test',
+            'name' => ['en' => 'M8 historical test overlay'],
+            'framework_label' => 'ISO 9001',
+        ]);
+        $draft = $overlay->draftVersion();
+        $this->svc->addItem($draft, ['type' => 'module', 'key' => 'historical_item', 'label' => ['en' => 'Original item']]);
+        $v1 = $this->svc->publish($draft)->fresh();
+        $this->svc->activate($overlay->fresh(), $v1);
+
+        $draft2 = $this->svc->newVersion($overlay->fresh(), $v1);
+        $v2 = $this->svc->publish($draft2)->fresh();
+        $this->svc->activate($overlay->fresh(), $v2);
+
+        // Simulate the known historical integrity failure without changing or
+        // repairing its stored hashes.
+        foreach ([$v1, $v2] as $version) {
+            DB::table('iso_overlay_items')->where('version_id', $version->id)
+                ->update(['label' => json_encode(['en' => 'Existing mismatched content'])]);
+            $this->assertFalse($this->svc->verifyIntegrity($version->fresh()));
+        }
+        $hashes = DB::table('iso_overlay_versions')->whereIn('id', [$v1->id, $v2->id])->pluck('content_hash', 'id')->all();
+        $schemes = DB::table('iso_overlay_versions')->whereIn('id', [$v1->id, $v2->id])->pluck('hash_scheme', 'id')->all();
+        $items = DB::table('iso_overlay_items')->whereIn('version_id', [$v1->id, $v2->id])
+            ->orderBy('id')->get(['id', 'version_id', 'type', 'key', 'label', 'data'])->toArray();
+
+        $result = $this->svc->exceptionallyArchiveM8TestOverlay(
+            'm8-staging-test', 'Client-authorized quarantine of unrecoverable test history', 'test-operator'
+        );
+
+        $this->assertFalse($overlay->fresh()->is_active);
+        $this->assertSame($v2->id, $overlay->fresh()->current_version_id, 'Keep the historical current pointer as evidence.');
+        $this->assertSame([IsoOverlayVersion::ARCHIVED, IsoOverlayVersion::ARCHIVED],
+            IsoOverlayVersion::where('overlay_id', $overlay->id)->orderBy('version_no')->pluck('status')->all());
+        $this->assertSame($hashes, DB::table('iso_overlay_versions')->whereIn('id', [$v1->id, $v2->id])->pluck('content_hash', 'id')->all());
+        $this->assertSame($schemes, DB::table('iso_overlay_versions')->whereIn('id', [$v1->id, $v2->id])->pluck('hash_scheme', 'id')->all());
+        $this->assertEquals($items, DB::table('iso_overlay_items')->whereIn('version_id', [$v1->id, $v2->id])
+            ->orderBy('id')->get(['id', 'version_id', 'type', 'key', 'label', 'data'])->toArray());
+        $this->assertSame([false, false], array_column($result['archived_versions'], 'integrity'));
+        $this->assertSame(array_values($hashes), array_column($result['archived_versions'], 'content_hash'));
+        $this->assertFalse($this->svc->verifyIntegrity($v1->fresh()), 'Archiving must not disguise or repair the failed integrity result.');
+
+        $audit = DB::table('iso_overlay_audit_log')->where('overlay_id', $overlay->id)
+            ->whereIn('action', ['exception_deactivated', 'exception_archived'])
+            ->get();
+        $this->assertSame(3, $audit->count());
+        $archiveEvents = $audit->where('action', 'exception_archived');
+        $this->assertSame(2, $archiveEvents->count());
+        foreach ($archiveEvents as $event) {
+            $this->assertSame($event->before_hash, $event->after_hash);
+            $payload = json_decode($event->payload, true);
+            $this->assertSame('test-operator', $payload['actor']);
+            $this->assertSame('Client-authorized quarantine of unrecoverable test history', $payload['reason']);
+            $this->assertFalse($payload['integrity_at_archive']);
+            $this->assertTrue($payload['stored_hash_preserved']);
+            $this->assertTrue($payload['items_preserved']);
+        }
+    }
+
+    public function test_exceptional_m8_archive_refuses_any_assignment_dependency_without_changes(): void
+    {
+        $overlay = $this->svc->createOverlay([
+            'code' => 'm8-staging-test',
+            'name' => ['en' => 'M8 dependency test'],
+            'framework_label' => 'ISO 9001',
+        ]);
+        $draft = $overlay->draftVersion();
+        $this->svc->addItem($draft, ['type' => 'module', 'key' => 'dep_item', 'label' => ['en' => 'Item']]);
+        $version = $this->svc->publish($draft)->fresh();
+        $this->svc->activate($overlay->fresh(), $version);
+        DB::table('iso_overlay_items')->where('version_id', $version->id)
+            ->update(['label' => json_encode(['en' => 'Integrity mismatch'])]);
+        DB::table('iso_overlay_assignments')->insert([
+            'overlay_id' => $overlay->id,
+            'target_type' => 'department',
+            'target_ref' => 'test-department-reference',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        try {
+            $this->svc->exceptionallyArchiveM8TestOverlay('m8-staging-test', 'Test dependency guard', 'test-operator');
+            $this->fail('Exceptional archive must be refused while any assignment exists.');
+        } catch (OverlayException $e) {
+            $this->assertStringContainsString('operational dependencies exist', $e->getMessage());
+            $this->assertContains('department:test-department-reference (active)', $e->getErrors());
+        }
+
+        $this->assertTrue($overlay->fresh()->is_active);
+        $this->assertSame(IsoOverlayVersion::PUBLISHED, $version->fresh()->status);
+        $this->assertSame(0, DB::table('iso_overlay_audit_log')->where('overlay_id', $overlay->id)
+            ->where('action', 'exception_archived')->count());
+    }
+
     public function test_published_overlay_can_be_cloned(): void
     {
         [$overlay, $v1] = $this->publishedOverlay('clone_source');
