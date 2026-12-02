@@ -21,6 +21,7 @@
         "clickpaysa/laravel_package": "^1.4",
         "craftsys/msg91-laravel": "^0.15.1",
         "cviebrock/eloquent-sluggable": "*",
+        "dragonmantank/cron-expression": "~3.5.0",
         "fideloper/proxy": "^4.4",
         "fruitcake/laravel-cors": "^3.0",
         "gizemsever/laravel-paytr": "^2.1",
