@@ -1,0 +1,662 @@
+{
+  "bundle": "flinkiso.m11.json-schemas",
+  "version": "1.1.0",
+  "generated": "2026-12-01",
+  "field_dictionary": "docs/M11_Field_Dictionary_v1.4.1.csv",
+  "description": "Combined JSON Schema 2020-12 bundle for the seven JSON fields of the M11 field dictionary. Each value is a complete schema document; the individual files are in docs/schemas/. Bundle 1.1.0 adds the VR-028 score-to-level band constraints to plan_risk_register (schema version 1.1.0) and bumps plan_opportunity_register to 1.1.0. The other five schemas remain 1.0.0.",
+  "field_schemas": {
+    "ctx_interest_party_register": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:ctx_interest_party_register:1.0.0",
+      "title": "Interested Party Register",
+      "description": "One row per interested party and its needs, expectations, monitoring method and review cycle (ISO 9001:2026 clause 4.2).",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "party_name",
+          "party_type",
+          "needs_expectations",
+          "monitoring_method",
+          "review_frequency"
+        ],
+        "properties": {
+          "party_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "party_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "party_type": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "supplier",
+              "employee",
+              "regulator",
+              "community",
+              "shareholder",
+              "other"
+            ]
+          },
+          "needs_expectations": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "monitoring_method": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "review_frequency": {
+            "type": "string",
+            "enum": [
+              "monthly",
+              "quarterly",
+              "semi_annual",
+              "annual",
+              "event_driven"
+            ]
+          },
+          "related_process": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "responsible_person": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "last_review_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "next_review_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "lead_roles_responsibilities": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:lead_roles_responsibilities:1.0.0",
+      "title": "Leadership Roles and Responsibilities",
+      "description": "One row per leadership role, its responsibility, authority and reporting line (ISO 9001:2026 clause 5.3).",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role_title",
+          "responsibility",
+          "authority"
+        ],
+        "properties": {
+          "role_id": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "role_title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "responsibility": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "reports_to": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "process": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deputy": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "effective_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "review_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "plan_risk_register": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:plan_risk_register:1.1.0",
+      "title": "Risk Register",
+      "description": "One row per risk, with cause, consequence, 5x5 likelihood/impact scoring, mitigation, owner and status (ISO 9001:2026 clause 6.1). VR-028: risk_score = likelihood x impact; risk_level is band-checked by the allOf rules below.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "risk_id",
+          "description",
+          "likelihood",
+          "impact",
+          "risk_level",
+          "owner",
+          "status"
+        ],
+        "properties": {
+          "risk_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "cause": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "consequence": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "likelihood": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "impact": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "risk_score": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "mitigation_action": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "closed",
+              "accepted"
+            ]
+          },
+          "residual_risk_level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "risk_score"
+              ],
+              "properties": {
+                "risk_score": {
+                  "minimum": 1,
+                  "maximum": 4
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "risk_level": {
+                  "const": "low"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "risk_score"
+              ],
+              "properties": {
+                "risk_score": {
+                  "minimum": 5,
+                  "maximum": 9
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "risk_level": {
+                  "const": "medium"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "risk_score"
+              ],
+              "properties": {
+                "risk_score": {
+                  "minimum": 10,
+                  "maximum": 15
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "risk_level": {
+                  "const": "high"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "risk_score"
+              ],
+              "properties": {
+                "risk_score": {
+                  "minimum": 16,
+                  "maximum": 25
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "risk_level": {
+                  "const": "critical"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "plan_opportunity_register": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:plan_opportunity_register:1.1.0",
+      "title": "Opportunity Register",
+      "description": "Opportunity register (ISO 9001:2026 clause 6.1). VR-028: priority is the band of likelihood x impact (low 1-4, medium 5-9, high 10-25) and is recalculated by the server; a supplied priority that does not match is rejected.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "opportunity_id",
+          "description",
+          "benefit",
+          "likelihood",
+          "impact",
+          "priority",
+          "owner",
+          "status"
+        ],
+        "properties": {
+          "opportunity_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "benefit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "likelihood": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "impact": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "identified",
+              "planned",
+              "in_progress",
+              "realised",
+              "closed"
+            ]
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "res_infrastructure_list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:res_infrastructure_list:1.0.0",
+      "title": "Infrastructure List",
+      "description": "One row per infrastructure asset, with type, location, condition, maintenance schedule and responsible person (ISO 9001:2026 clause 7.1.3).",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "name",
+          "asset_type",
+          "location",
+          "condition",
+          "responsible_person"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "asset_type": {
+            "type": "string",
+            "enum": [
+              "building",
+              "equipment",
+              "software",
+              "vehicle",
+              "utility",
+              "it_network",
+              "other"
+            ]
+          },
+          "location": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "condition": {
+            "type": "string",
+            "enum": [
+              "good",
+              "fair",
+              "poor",
+              "out_of_service"
+            ]
+          },
+          "maintenance_schedule": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "responsible_person": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "last_maintenance_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "next_maintenance_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "aud_audit_findings": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:aud_audit_findings:1.0.0",
+      "title": "Audit Findings",
+      "description": "One row per audit finding, with classification, evidence, clause reference, auditor, due date and status (ISO 9001:2026 clause 9.2).",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_id",
+          "classification",
+          "description",
+          "evidence",
+          "clause_reference",
+          "auditor",
+          "status"
+        ],
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "classification": {
+            "type": "string",
+            "enum": [
+              "major_nonconformity",
+              "minor_nonconformity",
+              "observation",
+              "opportunity_for_improvement"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "clause_reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "auditor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "corrective_action",
+              "verified",
+              "closed"
+            ]
+          },
+          "related_capa_reference": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    },
+    "mgmt_decisions": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "urn:flinkiso:m11:mgmt_decisions:1.0.0",
+      "title": "Management Review Decisions",
+      "description": "One row per management review decision, with rationale, owner, due date and status (ISO 9001:2026 clause 9.3).",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_id",
+          "decision",
+          "rationale",
+          "owner",
+          "due_date",
+          "status"
+        ],
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_progress",
+              "completed",
+              "deferred",
+              "cancelled"
+            ]
+          },
+          "related_action": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "review_date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      }
+    }
+  }
+}

@@ -116,4 +116,99 @@ class IsoOverlayConcurrencyTest extends TestCase
             DB::table('iso_overlays')->where('id', $overlay->id)->delete();
         }
     }
+
+    public function test_rollback_waits_for_a_concurrent_activation_and_uses_the_committed_current_version(): void
+    {
+        if (!function_exists('proc_open') || DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('This concurrency test requires process execution and MySQL row-level locking.');
+        }
+
+        $service = app(OverlayService::class);
+        $overlay = $service->createOverlay([
+            'code' => 'activation_rollback_' . Str::lower(Str::random(12)),
+            'name' => ['en' => 'Activation rollback race'],
+            'framework_label' => 'ISO 9001',
+        ]);
+        $v1Draft = $overlay->draftVersion();
+        $service->addItem($v1Draft, [
+            'type' => 'module', 'key' => 'race_module', 'label' => ['en' => 'Race module'],
+        ]);
+        $v1 = $service->publish($v1Draft)->fresh();
+        $v2 = $service->newVersion($overlay->fresh(), $v1);
+        $v2 = $service->publish($v2)->fresh();
+        $v3 = $service->newVersion($overlay->fresh(), $v2);
+        $v3 = $service->publish($v3)->fresh();
+        $service->activate($overlay->fresh(), $v3);
+
+        $readyFile = tempnam(sys_get_temp_dir(), 'iso-overlay-rollback-ready-');
+        $resultFile = tempnam(sys_get_temp_dir(), 'iso-overlay-rollback-result-');
+        $worker = null;
+        $workerPipes = [];
+
+        try {
+            // Hold the aggregate root while the independent worker attempts a
+            // rollback. Activation runs under the same root lock before commit.
+            DB::beginTransaction();
+            DB::table('iso_overlays')->where('id', $overlay->id)->lockForUpdate()->first();
+
+            $worker = proc_open([
+                PHP_BINARY,
+                base_path('tests/Support/overlay_rollback_worker.php'),
+                (string)$overlay->id,
+                (string)$v2->id,
+                $readyFile,
+                $resultFile,
+            ], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $workerPipes, base_path(), ['APP_ENV' => 'testing']);
+            if (!is_resource($worker)) {
+                $this->fail('Could not start the rollback worker process.');
+            }
+            fclose($workerPipes[0]);
+
+            $deadline = microtime(true) + 5;
+            while (!is_file($readyFile) && microtime(true) < $deadline) {
+                usleep(10000);
+            }
+            $this->assertFileExists($readyFile, 'Rollback worker did not start.');
+            usleep(150000);
+
+            // This activation commits first. The waiting rollback must then
+            // observe v3 as current and move the overlay back to v2 atomically.
+            $service->activate($overlay->fresh(), $v3);
+            DB::commit();
+
+            $workerOut = stream_get_contents($workerPipes[1]);
+            $workerErr = stream_get_contents($workerPipes[2]);
+            fclose($workerPipes[1]);
+            fclose($workerPipes[2]);
+            $workerStatus = proc_close($worker);
+            $worker = null;
+            $this->assertSame(0, $workerStatus, trim($workerOut . ' ' . $workerErr . ' ' . (string)file_get_contents($resultFile)));
+            $this->assertSame('ok', file_get_contents($resultFile));
+            $this->assertSame($v2->id, $overlay->fresh()->current_version_id);
+            $this->assertTrue($service->verifyIntegrity($v1->fresh()));
+            $this->assertTrue($service->verifyIntegrity($v2->fresh()));
+            $this->assertTrue($service->verifyIntegrity($v3->fresh()));
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+            if (is_resource($worker)) {
+                proc_terminate($worker);
+                foreach ($workerPipes as $pipe) {
+                    if (is_resource($pipe)) fclose($pipe);
+                }
+                proc_close($worker);
+            }
+            @unlink($readyFile);
+            @unlink($resultFile);
+
+            DB::table('iso_overlay_audit_log')->where('overlay_id', $overlay->id)->delete();
+            DB::table('iso_overlay_assignments')->where('overlay_id', $overlay->id)->delete();
+            DB::table('iso_overlay_items')->whereIn('version_id', function ($query) use ($overlay) {
+                $query->select('id')->from('iso_overlay_versions')->where('overlay_id', $overlay->id);
+            })->delete();
+            DB::table('iso_overlay_versions')->where('overlay_id', $overlay->id)->delete();
+            DB::table('iso_overlays')->where('id', $overlay->id)->delete();
+        }
+    }
 }

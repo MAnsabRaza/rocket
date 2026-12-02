@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:flinkiso:m11:plan_opportunity_register:1.0.0",
+  "$id": "urn:flinkiso:m11:plan_opportunity_register:1.1.0",
   "title": "Opportunity Register",
-  "description": "One row per opportunity, with benefit, 5x5 likelihood/impact scoring, action, owner and status (ISO 9001:2026 clause 6.1).",
+  "description": "Opportunity register (ISO 9001:2026 clause 6.1). VR-028: priority is the band of likelihood x impact (low 1-4, medium 5-9, high 10-25) and is recalculated by the server; a supplied priority that does not match is rejected.",
   "type": "array",
   "minItems": 0,
   "maxItems": 1000,

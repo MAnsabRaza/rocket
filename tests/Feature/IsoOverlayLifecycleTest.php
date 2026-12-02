@@ -176,6 +176,59 @@ class IsoOverlayLifecycleTest extends TestCase
         $this->assertFalse($this->svc->verifyIntegrity($version->fresh()), 'A changed published item must still fail scheme 3 verification.');
     }
 
+    public function test_scheme_four_snapshot_survives_library_edit_deactivation_and_soft_deletion(): void
+    {
+        $library = IsoContentWorkflow::create([
+            'technical_key' => 'immutable_workflow_' . Str::lower(Str::random(7)),
+            'category' => 'test',
+            'name' => ['en' => 'Original publication content'],
+            'description' => ['en' => 'Original description'],
+            'states' => ['draft', 'approved'],
+            'transitions' => [],
+            'roles' => null,
+            'settings' => null,
+            'version' => 1,
+            'is_active' => true,
+            'version_history' => null,
+        ]);
+        $overlay = $this->svc->createOverlay([
+            'code' => 'scheme_four_library_' . Str::lower(Str::random(7)),
+            'name' => ['en' => 'Scheme Four Library'],
+            'framework_label' => 'ISO 9001',
+        ]);
+        $draft = $overlay->draftVersion();
+        $this->svc->addItem($draft, [
+            'type' => 'workflow',
+            'key' => $library->technical_key,
+            'ref_id' => (string)$library->id,
+            'label' => ['en' => 'Published workflow'],
+        ]);
+
+        $published = $this->svc->publish($draft)->fresh();
+        $item = $published->items()->firstOrFail();
+        $pinnedContent = $item->library_snapshot;
+        $this->assertSame(IsoOverlayVersion::HASH_SCHEME, $published->hashScheme());
+        $this->assertIsArray($pinnedContent);
+        $this->assertSame(['en' => 'Original publication content'], $pinnedContent['name']);
+
+        // Simulate later library maintenance, first changing content and then
+        // making the current row unavailable to new publications.
+        DB::table('iso_content_workflows')->where('id', $library->id)->update([
+            'name' => json_encode(['en' => 'Changed after publication']),
+            'description' => json_encode(['en' => 'Changed description']),
+            'version' => 2,
+            'is_active' => false,
+        ]);
+        DB::table('iso_content_workflows')->where('id', $library->id)->update(['deleted_at' => now()]);
+
+        $item->refresh();
+        $this->assertSame($pinnedContent, $item->library_snapshot);
+        $historical = $this->svc->historicalLibrarySnapshots($published->fresh());
+        $this->assertSame('publication_snapshot', $historical[0]['source']);
+        $this->assertSame($pinnedContent, $historical[0]['content']);
+        $this->assertTrue($this->svc->verifyIntegrity($published->fresh()), 'A live library edit, deactivation, or soft delete must not change the published snapshot or hash.');
+    }
+
     public function test_activation_fails_if_integrity_check_fails(): void
     {
         [$overlay, $version] = $this->publishedOverlay('activation_integrity');

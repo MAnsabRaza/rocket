@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:flinkiso:m11:plan_risk_register:1.0.0",
+  "$id": "urn:flinkiso:m11:plan_risk_register:1.1.0",
   "title": "Risk Register",
-  "description": "One row per risk, with cause, consequence, 5x5 likelihood/impact scoring, mitigation, owner and status (ISO 9001:2026 clause 6.1).",
+  "description": "One row per risk, with cause, consequence, 5x5 likelihood/impact scoring, mitigation, owner and status (ISO 9001:2026 clause 6.1). VR-028: risk_score = likelihood x impact; risk_level is band-checked by the allOf rules below.",
   "type": "array",
   "minItems": 0,
   "maxItems": 1000,
@@ -97,6 +97,88 @@
         "type": "string",
         "maxLength": 4000
       }
-    }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "risk_score"
+          ],
+          "properties": {
+            "risk_score": {
+              "minimum": 1,
+              "maximum": 4
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "risk_level": {
+              "const": "low"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "risk_score"
+          ],
+          "properties": {
+            "risk_score": {
+              "minimum": 5,
+              "maximum": 9
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "risk_level": {
+              "const": "medium"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "risk_score"
+          ],
+          "properties": {
+            "risk_score": {
+              "minimum": 10,
+              "maximum": 15
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "risk_level": {
+              "const": "high"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "risk_score"
+          ],
+          "properties": {
+            "risk_score": {
+              "minimum": 16,
+              "maximum": 25
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "risk_level": {
+              "const": "critical"
+            }
+          }
+        }
+      }
+    ]
   }
 }
