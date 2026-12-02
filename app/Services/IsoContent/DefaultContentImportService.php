@@ -33,6 +33,7 @@ class DefaultContentImportService
         }
 
         $runner = function () use ($userId, $report, $dryRun, $replaceCustomized) {
+            if (!$dryRun) $this->lockDefaultOverlayAggregateForImport();
             $report->workflows  = $this->importWorkflows($userId, $dryRun, $replaceCustomized, $report->batchId);
             $report->checklists = $this->importChecklists($userId, $dryRun, $replaceCustomized, $report->batchId);
             $report->kpis       = $this->importKpis($userId, $dryRun, $replaceCustomized, $report->batchId);
@@ -49,6 +50,22 @@ class DefaultContentImportService
 
         Log::info('Default ISO content imported', $report->toArray());
         return $report;
+    }
+
+    /**
+     * Match overlay publication/reference writes: lock overlay, draft version,
+     * then items before the import starts locking library rows. This prevents
+     * an import/publish deadlock while preserving one aggregate lock order.
+     */
+    private function lockDefaultOverlayAggregateForImport(): void
+    {
+        $overlay = IsoOverlay::where('code', 'default_iso_pack')->lockForUpdate()->first();
+        if (!$overlay) return;
+
+        $draft = IsoOverlayVersion::where('overlay_id', $overlay->id)
+            ->where('status', IsoOverlayVersion::DRAFT)
+            ->orderByDesc('version_no')->lockForUpdate()->first();
+        if ($draft) $draft->items()->orderBy('id')->lockForUpdate()->get();
     }
 
     // ────────────────────────────────────────────────────────────────
@@ -196,8 +213,25 @@ class DefaultContentImportService
      */
     private function syncRecord(string $class, array $row, array $keys, ?int $userId, bool $dryRun, bool $replaceCustomized, ?ModuleReport $report): ?\Illuminate\Database\Eloquent\Model
     {
+        if ($dryRun) {
+            return $this->syncRecordLocked($class, $row, $keys, $userId, true, $replaceCustomized, $report);
+        }
+
+        // Hold the target row lock from the current-state read through mutation
+        // and batch snapshot creation. If a user edit wins first, import sees
+        // and preserves/reports it; if import wins, the user edit waits and is
+        // applied after this transaction commits.
+        return DB::transaction(fn () => $this->syncRecordLocked(
+            $class, $row, $keys, $userId, false, $replaceCustomized, $report
+        ));
+    }
+
+    private function syncRecordLocked(string $class, array $row, array $keys, ?int $userId, bool $dryRun, bool $replaceCustomized, ?ModuleReport $report): ?\Illuminate\Database\Eloquent\Model
+    {
         $technicalKey = $row['technical_key'];
-        $existing = $class::where('technical_key', $technicalKey)->first();
+        $existingQuery = $class::where('technical_key', $technicalKey);
+        if (!$dryRun) $existingQuery->lockForUpdate();
+        $existing = $existingQuery->first();
 
         $content = Arr::only($row, $keys);
         $incoming = $content + ['updated_by' => $userId];
@@ -337,7 +371,11 @@ class DefaultContentImportService
                             throw new \RuntimeException("Rollback restore could not be verified for {$prop}:{$mutation['technical_key']}.");
                         }
                     } elseif (($mutation['operation'] ?? null) === 'created') {
-                        $referenced = IsoOverlayItem::query()->where('ref_table', $row->getTable())->where('ref_id', (string) $row->getKey())->exists();
+                        // Reference creation takes the same library-row lock in
+                        // IsoOverlayItem's saving hook. This makes this check
+                        // and the following soft-delete atomic against a new link.
+                        $referenced = IsoOverlayItem::query()->where('ref_table', $row->getTable())
+                            ->where('ref_id', (string) $row->getKey())->exists();
                         if ($referenced) {
                             $conflicts[] = ['module' => $prop, 'technical_key' => $mutation['technical_key'] ?? null, 'reason' => 'record_referenced_by_overlay'];
                             continue;

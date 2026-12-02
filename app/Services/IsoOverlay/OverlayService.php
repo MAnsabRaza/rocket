@@ -259,14 +259,15 @@ class OverlayService
             $this->assertDraft($v);
             $v->items()->lockForUpdate()->get();
 
+            // Lock and capture referenced library rows before validation so a
+            // concurrent edit/deactivation/delete is serialized with publish.
+            // The importer takes the same aggregate-first lock order.
+            $this->pinLibrarySnapshots($v);
             $errors = $this->validateVersion($v);
             if ($errors) {
                 throw new OverlayException('Version not published.', $errors);
             }
 
-            // Pin each local-library reference before hashing. Published overlay
-            // versions then own the exact library content they were approved with.
-            $this->pinLibrarySnapshots($v);
             // Use a locking/current read for the canonical rows. A plain SELECT
             // can reuse an older InnoDB repeatable-read snapshot after waiting
             // for a concurrent draft edit to release the aggregate locks.
@@ -1055,9 +1056,13 @@ class OverlayService
     {
         $class = $this->libraryModel($table);
         if (!$class || !ctype_digit($id)) return null;
-        // Read within the publication transaction's database snapshot. Avoid
-        // locking library rows here because M9 imports lock them before overlays.
-        $record = $class::withTrashed()->whereKey($id)->first();
+        // Use an explicit current locking read rather than Eloquent's normal
+        // consistent-read path. The publish transaction may already have a
+        // repeatable-read snapshot from version/item validation.
+        $raw = DB::table($table)->where('id', $id)->lockForUpdate()->first();
+        if (!$raw) return null;
+        $record = new $class();
+        $record->setRawAttributes((array)$raw, true);
         if (!$record || $record->trashed() || !$record->is_active) return null;
 
         $snapshot = $record->toArray();

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\IsoOverlay;
 use App\Models\IsoOverlayItem;
 use App\Models\IsoOverlayVersion;
+use App\Models\IsoContentWorkflow;
 use App\Services\IsoOverlay\OverlayService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -16,6 +17,121 @@ use Tests\TestCase;
  */
 class IsoOverlayConcurrencyTest extends TestCase
 {
+    public function test_publish_serializes_with_concurrent_library_edit_deactivation_and_soft_delete(): void
+    {
+        if (!function_exists('proc_open') || DB::connection()->getDriverName() !== 'mysql') {
+            $this->markTestSkipped('This test requires process execution and MySQL row-level locking.');
+        }
+
+        $service = app(OverlayService::class);
+        foreach (['edit', 'deactivate', 'soft-delete'] as $mode) {
+            $library = IsoContentWorkflow::create([
+                'technical_key' => 'publish_race_' . $mode . '_' . Str::lower(Str::random(7)),
+                'category' => 'test',
+                'name' => ['en' => 'Before concurrent mutation'],
+                'description' => null,
+                'states' => ['draft', 'approved'],
+                'transitions' => [],
+                'roles' => null,
+                'settings' => null,
+                'version' => 1,
+                'is_active' => true,
+                'version_history' => null,
+            ]);
+            $overlay = $service->createOverlay([
+                'code' => 'library_publish_' . $mode . '_' . Str::lower(Str::random(8)),
+                'name' => ['en' => 'Concurrent library publication'],
+                'framework_label' => 'ISO 9001',
+            ]);
+            $draft = $overlay->draftVersion();
+            $service->addItem($draft, [
+                'type' => 'workflow',
+                'key' => $library->technical_key,
+                'ref_id' => (string)$library->id,
+                'label' => ['en' => 'Workflow'],
+            ]);
+
+            $ready = tempnam(sys_get_temp_dir(), 'overlay-library-ready-');
+            $result = tempnam(sys_get_temp_dir(), 'overlay-library-result-');
+            $pipes = [];
+            $worker = null;
+            try {
+                $worker = proc_open([
+                    PHP_BINARY,
+                    base_path('tests/Support/overlay_library_edit_worker.php'),
+                    (string)$library->id,
+                    $mode,
+                    $ready,
+                    $result,
+                ], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), ['APP_ENV' => 'testing']);
+                $this->assertIsResource($worker, 'Could not start library mutation worker for ' . $mode . '.');
+                fclose($pipes[0]);
+
+                $deadline = microtime(true) + 5;
+                while (!is_file($ready) && microtime(true) < $deadline) usleep(10000);
+                $this->assertFileExists($ready, 'Worker did not lock the library row for ' . $mode . '.');
+
+                $published = null;
+                $publishError = null;
+                try {
+                    $published = $service->publish($draft->fresh());
+                } catch (\Throwable $e) {
+                    $publishError = $e;
+                }
+
+                $stdout = stream_get_contents($pipes[1]);
+                $stderr = stream_get_contents($pipes[2]);
+                fclose($pipes[1]);
+                fclose($pipes[2]);
+                $exit = proc_close($worker);
+                $worker = null;
+                $this->assertSame(0, $exit, trim($stdout . ' ' . $stderr . ' ' . (string)@file_get_contents($result)));
+
+                $liveLibrary = DB::table('iso_content_workflows')->where('id', $library->id)->first();
+                $item = $draft->items()->firstOrFail()->fresh();
+                if ($mode === 'edit') {
+                    $this->assertNull($publishError, 'Publish should wait for and accept the committed library edit.');
+                    $this->assertSame('Edited while overlay publication waited', json_decode($liveLibrary->name, true)['en']);
+                    $this->assertContains($item->library_snapshot['name']['en'], [
+                        'Before concurrent mutation',
+                        'Edited while overlay publication waited',
+                    ], 'The pinned snapshot must be one complete committed library state, never a partial value.');
+                    $this->assertSame(IsoOverlayVersion::PUBLISHED, $published->fresh()->status);
+                    $this->assertTrue($service->verifyIntegrity($published->fresh()));
+                } else {
+                    if ($publishError === null) {
+                        $this->assertSame(IsoOverlayVersion::PUBLISHED, $published->fresh()->status);
+                        $this->assertSame('Before concurrent mutation', $item->library_snapshot['name']['en']);
+                        $this->assertTrue($service->verifyIntegrity($published->fresh()));
+                    } else {
+                        $this->assertInstanceOf(\App\Services\IsoOverlay\OverlayException::class, $publishError);
+                        $this->assertSame(IsoOverlayVersion::DRAFT, $draft->fresh()->status);
+                        $this->assertNull($draft->fresh()->content_hash);
+                        $this->assertNull($item->library_snapshot);
+                    }
+                    $this->assertSame($mode === 'deactivate' ? 0 : 1, (int)$liveLibrary->is_active);
+                    $this->assertSame($mode === 'soft-delete', $liveLibrary->deleted_at !== null);
+                }
+            } finally {
+                if (is_resource($worker)) {
+                    proc_terminate($worker);
+                    foreach ($pipes as $pipe) if (is_resource($pipe)) fclose($pipe);
+                    proc_close($worker);
+                }
+                @unlink($ready);
+                @unlink($result);
+                DB::table('iso_overlay_audit_log')->where('overlay_id', $overlay->id)->delete();
+                DB::table('iso_overlay_assignments')->where('overlay_id', $overlay->id)->delete();
+                DB::table('iso_overlay_items')->whereIn('version_id', function ($query) use ($overlay) {
+                    $query->select('id')->from('iso_overlay_versions')->where('overlay_id', $overlay->id);
+                })->delete();
+                DB::table('iso_overlay_versions')->where('overlay_id', $overlay->id)->delete();
+                DB::table('iso_overlays')->where('id', $overlay->id)->delete();
+                IsoContentWorkflow::withTrashed()->whereKey($library->id)->forceDelete();
+            }
+        }
+    }
+
     public function test_publish_waits_for_an_in_flight_draft_edit_and_hashes_the_committed_state(): void
     {
         if (!function_exists('pcntl_fork') || DB::connection()->getDriverName() !== 'mysql') {

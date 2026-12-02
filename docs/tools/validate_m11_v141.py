@@ -24,6 +24,7 @@ import csv
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[1]
@@ -449,6 +450,179 @@ def main() -> int:
             )
             check("Word mentions admin_iso_records_override", "admin_iso_records_override" in text)
 
+            # ---- Point 4: verification scope, 8.4, 12.4, AT-028, formatting ----
+            check(
+                "Word 1.6 states V1 and V2 were not performed",
+                "V1 requirement-wording verification and V2 compliance verification have not been performed"
+                in text,
+            )
+            check(
+                "Word 1.6 keeps V0 as the only claim",
+                "no V1 or V2 claim is made" in text and "Only V0 has been performed (126 fields)" in text,
+            )
+            verify_table = table_by_header(
+                doc, "Level", "Name", "What is verified", "Status", min_rows=4
+            )
+            if verify_table is None:
+                check("Word 1.6 verification-level table found", False)
+            else:
+                vstat = {
+                    r.cells[0].text.strip(): r.cells[3].text.strip()
+                    for r in verify_table.rows[1:]
+                }
+                check(
+                    "Word 1.6 V0 status is structure only",
+                    "structure only" in vstat.get("V0", ""),
+                    vstat.get("V0", ""),
+                )
+                check(
+                    "Word 1.6 V1 status says not performed",
+                    "not performed" in vstat.get("V1", "").lower(),
+                    vstat.get("V1", ""),
+                )
+                check(
+                    "Word 1.6 V2 status says not performed",
+                    "not performed" in vstat.get("V2", "").lower(),
+                    vstat.get("V2", ""),
+                )
+
+            overlay = table_by_header(
+                doc, "Overlay id", "Technical key (code)", "Items",
+                "Department assignments", min_rows=4,
+            )
+            if overlay is None:
+                check("Word 8.4 separates items from department assignments", False, "table not found")
+            else:
+                check("Word 8.4 separates items from department assignments", True)
+                header = [c.text.strip() for c in overlay.rows[0].cells]
+                check(
+                    "Word 8.4 no longer labels item counts as assignments",
+                    "Assign-ments" not in header,
+                    str(header),
+                )
+                counts = {
+                    r.cells[1].text.strip(): (r.cells[5].text.strip(), r.cells[6].text.strip())
+                    for r in overlay.rows[1:]
+                }
+                check(
+                    "Word 8.4 m8 has 2 items and 1 department assignment",
+                    counts.get("m8-staging-test") == ("2 (flinkiso)", "1 (department)"),
+                    str(counts.get("m8-staging-test")),
+                )
+                check(
+                    "Word 8.4 default pack has 24 items and 0 assignments",
+                    counts.get("default_iso_pack") == ("24 (library)", "0"),
+                    str(counts.get("default_iso_pack")),
+                )
+                check(
+                    "Word 8.4 empty draft has 0 items and 0 assignments",
+                    counts.get("iso9001_2015_company") == ("0", "0"),
+                    str(counts.get("iso9001_2015_company")),
+                )
+
+            at_table = table_by_header(
+                doc, "Test", "Path", "Test steps", "Expected server proof", min_rows=7
+            )
+            if at_table is None:
+                check("Word AT-028 acceptance-test table found", False, "table not found")
+            else:
+                at_paths = {r.cells[1].text.strip() for r in at_table.rows[1:]}
+                required_paths = {
+                    "Dynamic form", "CSV import", "XLSX import",
+                    "JSON field payload", "REST API", "Workflow transition",
+                }
+                check(
+                    "Word AT-028 covers all six M12 input paths",
+                    required_paths <= at_paths,
+                    str(sorted(at_paths)),
+                )
+            check(
+                "Word AT-028 is mandatory and a release blocker",
+                "AT-028 is a mandatory M12 acceptance test and a release blocker" in text,
+            )
+            check(
+                "Word AT-028 proves server recalculation and mismatch rejection",
+                "server recalculates" in text and "rejects any mismatch with VR-028" in text,
+            )
+
+            check(
+                "Word 12.4 is one consolidated register",
+                "12.4.1 Additional decisions" not in text,
+            )
+            decision_table = table_by_header(
+                doc, "#", "Decision", "Options", "Recommended default", min_rows=15
+            )
+            if decision_table is None:
+                check("Word 12.4 decision register found", False, "table not found")
+            else:
+                decision_ids = [r.cells[0].text.strip() for r in decision_table.rows[1:]]
+                check(
+                    "Word 12.4 register covers D1-D20",
+                    decision_ids == [f"D{i}" for i in range(1, 21)],
+                    str(decision_ids),
+                )
+                check(
+                    "Word 12.4 every decision has clear A and B options",
+                    all(
+                        "A:" in r.cells[2].text and "B:" in r.cells[2].text
+                        for r in decision_table.rows[1:]
+                    ),
+                )
+                check(
+                    "Word 12.4 every decision has a recommended default",
+                    all(r.cells[3].text.strip() for r in decision_table.rows[1:]),
+                )
+                decided = [r.cells[1].text for r in decision_table.rows[1:]]
+                check(
+                    "Word 12.4 includes the 17 mappings and 141-field decisions",
+                    any("17 clause-to-module" in d for d in decided)
+                    and any("141-field" in d for d in decided),
+                )
+
+            from docx.oxml.ns import qn as _qn
+
+            no_repeat, no_split, mixed_sizes = [], [], []
+            for ti, table in enumerate(doc.tables):
+                if len(table.rows) == 1 and len(table.columns) == 1:
+                    continue
+                trpr = table.rows[0]._tr.trPr
+                if trpr is None or trpr.find(_qn("w:tblHeader")) is None:
+                    no_repeat.append(ti)
+                for row in table.rows:
+                    rpr = row._tr.trPr
+                    if rpr is None or rpr.find(_qn("w:cantSplit")) is None:
+                        no_split.append(ti)
+                        break
+                sizes = set()
+                for row in table.rows[1:]:
+                    for cell in row.cells:
+                        for para in cell.paragraphs:
+                            for run in para.runs:
+                                if run.font.size:
+                                    sizes.add(round(run.font.size.pt, 1))
+                if len(sizes) > 1:
+                    mixed_sizes.append((ti, sorted(sizes)))
+            check("Word every table header repeats across pages", not no_repeat, str(no_repeat))
+            check("Word every table row is kept on one page", not no_split, str(no_split))
+            check(
+                "Word table body font is uniform per table",
+                not mixed_sizes,
+                str(mixed_sizes[:5]),
+            )
+            h1 = [p for p in doc.paragraphs if p.style.name == "Heading 1"]
+            h2 = [p for p in doc.paragraphs if p.style.name == "Heading 2"]
+            check(
+                "Word Heading 1 starts a new page and keeps with next",
+                bool(h1) and all(
+                    p.paragraph_format.page_break_before and p.paragraph_format.keep_with_next
+                    for p in h1
+                ),
+            )
+            check(
+                "Word Heading 2 keeps with next",
+                bool(h2) and all(p.paragraph_format.keep_with_next for p in h2),
+            )
+
             appendix = table_by_header(doc, "No", "Technical Key", min_rows=142)
             if appendix is None:
                 check("Word Appendix B has 141 field rows", False, "table not found")
@@ -572,6 +746,33 @@ def main() -> int:
             check(f"delivery contains {name}", target.exists(), str(target))
             if target.exists() and source.exists() and source.is_file():
                 check(f"delivery {name} matches the validated source", target.read_bytes() == source.read_bytes())
+        check(
+            "delivery folder has exactly four entries",
+            len(list(delivery.iterdir())) == 4,
+            str(sorted(p.name for p in delivery.iterdir())),
+        )
+
+    zip_path = ROOT.parents[1] / "M11_Delivery_v1.4.1.zip"
+    check("delivery zip exists", zip_path.is_file(), str(zip_path))
+    if zip_path.is_file():
+        with zipfile.ZipFile(zip_path) as zf:
+            zip_names = zf.namelist()
+        zip_files = [n for n in zip_names if not n.endswith("/")]
+        check(
+            "delivery zip contains exactly four file entries",
+            len(zip_files) == 4,
+            str(zip_names),
+        )
+        check(
+            "delivery zip has no directory entries",
+            len(zip_files) == len(zip_names),
+            str(zip_names),
+        )
+        check(
+            "delivery zip keeps the M11_Delivery folder",
+            all(n.startswith("M11_Delivery_v1.4.1/") for n in zip_files),
+            str(zip_names),
+        )
 
     # ---------------------------------------------------- v1.4.1 client corrections
     # CSV VR-028 on both registers

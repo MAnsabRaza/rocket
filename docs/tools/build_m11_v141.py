@@ -31,6 +31,7 @@ import zipfile
 from pathlib import Path
 
 from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -121,7 +122,8 @@ def set_para_style_id(p: Paragraph, style_id: str) -> None:
     pstyle.set(qn("w:val"), style_id)
 
 
-STYLE_IDS = {"Heading 1": "Heading1", "Heading 2": "Heading2", "List Paragraph": "ListParagraph"}
+STYLE_IDS = {"Heading 1": "Heading1", "Heading 2": "Heading2", "Heading 3": "Heading3",
+             "List Paragraph": "ListParagraph"}
 
 
 def insert_para_after(anchor, text: str, *, style: str | None = None,
@@ -251,6 +253,155 @@ def spacer_after(doc: Document, anchor, size: float = 8.0):
     set_run_font(r, size=size)
     anchor.addnext(p._p)
     return p
+
+
+def remove_paragraph(p: Paragraph) -> None:
+    p._p.getparent().remove(p._p)
+
+
+def set_repeat_table_header(row) -> None:
+    tr_pr = row._tr.get_or_add_trPr()
+    if tr_pr.find(qn("w:tblHeader")) is None:
+        el = OxmlElement("w:tblHeader")
+        el.set(qn("w:val"), "true")
+        tr_pr.append(el)
+
+
+def set_row_cant_split(row) -> None:
+    tr_pr = row._tr.get_or_add_trPr()
+    if tr_pr.find(qn("w:cantSplit")) is None:
+        tr_pr.append(OxmlElement("w:cantSplit"))
+
+
+def remove_elements_between(doc: Document, start_el, end_el, *, include_start: bool = False,
+                            include_end: bool = False) -> None:
+    """Remove body elements between two elements, preserving both by default."""
+    el = start_el if include_start else start_el.getnext()
+    while el is not None and el is not end_el:
+        nxt = el.getnext()
+        el.getparent().remove(el)
+        el = nxt
+    if include_end and end_el is not None and end_el.getparent() is not None:
+        end_el.getparent().remove(end_el)
+
+
+def insert_table_column_after(table: Table, index: int, width: int) -> None:
+    """Insert one physical column after ``index``, cloning the existing cell format."""
+    grid = table._tbl.tblGrid
+    cols = grid.findall(qn("w:gridCol"))
+    new_col = copy.deepcopy(cols[index])
+    new_col.set(qn("w:w"), str(width))
+    cols[index].addnext(new_col)
+    for tr in table._tbl.findall(qn("w:tr")):
+        tcs = tr.findall(qn("w:tc"))
+        if index < len(tcs):
+            new_tc = copy.deepcopy(tcs[index])
+            tcs[index].addnext(new_tc)
+
+
+def normalize_document_formatting(doc: Document) -> None:
+    """Apply one consistent, professional table/heading format to the document.
+
+    The source v1.4.0 document grew through several review passes, so some tables
+    have mixed body font sizes and only some header rows repeat across pages.
+    This pass is deliberately mechanical: header rows repeat and stay bold, rows
+    never split across a page, body text takes the table's dominant size, and
+    heading spacing/keep-with-next becomes uniform. Appendix C code blocks
+    (one-cell tables) are left untouched.
+    """
+    from collections import Counter
+
+    for table in doc.tables:
+        if not table.rows:
+            continue
+        if len(table.rows) == 1 and len(table.columns) == 1:
+            continue  # Appendix C JSON code block
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        set_repeat_table_header(table.rows[0])
+        for row in table.rows:
+            set_row_cant_split(row)
+
+        body_sizes = Counter()
+        for row in table.rows[1:]:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    for run in p.runs:
+                        if run.font.size:
+                            body_sizes[round(run.font.size.pt, 1)] += 1
+        target = body_sizes.most_common(1)[0][0] if body_sizes else 8.0
+        header_size = min(9.0, max(round(target + 0.5, 1), 7.5))
+
+        for cell in table.rows[0].cells:
+            tc_pr = cell._tc.get_or_add_tcPr()
+            shd = tc_pr.find(qn("w:shd"))
+            if shd is None:
+                shd = OxmlElement("w:shd")
+                tc_pr.append(shd)
+            shd.set(qn("w:val"), "clear")
+            shd.set(qn("w:color"), "auto")
+            shd.set(qn("w:fill"), "1F3A5F")
+            for p in cell.paragraphs:
+                for run in p.runs:
+                    run.bold = True
+                    run.font.size = Pt(header_size)
+                    run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+        for row in table.rows[1:]:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    for run in p.runs:
+                        run.font.size = Pt(target)
+
+    for p in doc.paragraphs:
+        pf = p.paragraph_format
+        if p.style.name == "Heading 1":
+            pf.space_before = Pt(14)
+            pf.space_after = Pt(6)
+            pf.keep_with_next = True
+            pf.keep_together = True
+            pf.page_break_before = True
+        elif p.style.name == "Heading 2":
+            pf.space_before = Pt(12)
+            pf.space_after = Pt(4)
+            pf.keep_with_next = True
+            pf.keep_together = True
+        elif p.style.name == "Heading 3":
+            pf.space_before = Pt(10)
+            pf.space_after = Pt(3)
+            pf.keep_with_next = True
+            pf.keep_together = True
+        elif p.style.name == "Normal" and p.text.strip():
+            pf.widow_control = True
+
+    # Drop empty separator paragraphs that sit directly against a heading; they
+    # break keep-with-next and produce inconsistent white space.
+    body = doc.element.body
+
+    def is_heading(el) -> bool:
+        if el.tag != qn("w:p"):
+            return False
+        return Paragraph(el, doc._body).style.name.startswith("Heading")
+
+    for el in list(body.iterchildren()):
+        if el.tag != qn("w:p"):
+            continue
+        p = Paragraph(el, doc._body)
+        if p.style.name.startswith("Heading") or p.text.strip():
+            continue
+        if p._p.findall(".//" + qn("w:br")):
+            continue
+        # Never drop a paragraph that carries a section break: it defines the
+        # page orientation and margins for everything before it.
+        ppr = p._p.find(qn("w:pPr"))
+        if ppr is not None and ppr.find(qn("w:sectPr")) is not None:
+            continue
+        if not p.runs:
+            prev_el = el.getprevious()
+            next_el = el.getnext()
+            if (prev_el is not None and is_heading(prev_el)) or (
+                next_el is not None and is_heading(next_el)
+            ):
+                body.remove(el)
+
 
 
 # ---------------------------------------------------------------------------
@@ -576,9 +727,47 @@ def build_word() -> None:
         p34,
         "CSV and document changes: the CSV column clause_verification uses n/a (15 common fields), "
         "structure_verified (126 fields), requirement_verified (0), compliance_verified (0) and "
-        "not_verified (0). The page footer carries “V0 structure-verified only”; the full disclaimer "
-        "is in this section, and the sign-off table records that the client accepts V0 only unless "
-        "V1/V2 is commissioned.",
+        "not_verified (0). No field is recorded as V1 or V2 verified. The page footer carries "
+        "“V0 structure-verified only”; the full disclaimer is in this section, and the sign-off table "
+        "records that the client accepts V0 only unless V1/V2 is separately commissioned (decision D11 "
+        "in Section 12.4).",
+    )
+
+    # ---- 1.6: make the V0 / V1 / V2 boundary explicit -------------------
+    p25 = find_para(doc, "The client is correct that this specification is structurally verified only.")
+    set_cell_text_paragraph(
+        p25,
+        "The client is correct that this specification is structurally verified only (V0). V1 "
+        "requirement-wording verification and V2 compliance verification have not been performed. The "
+        "three levels are separated below so that no reader mistakes a clause-number check for an ISO "
+        "compliance opinion, and no V1 or V2 claim is made anywhere in this document.",
+    )
+    verify_table = None
+    for table in doc.tables:
+        if table.rows and [c.text.strip() for c in table.rows[0].cells][:2] == ["Level", "Name"]:
+            verify_table = table
+            break
+    if verify_table is None:
+        raise RuntimeError("1.6 verification-level table not found")
+    verify_status = {
+        "V0": "Done - 126 fields (structure only)",
+        "V1": "Not performed - no V1 claim",
+        "V2": "Not performed - no V2 claim",
+    }
+    for row in verify_table.rows[1:]:
+        level = row.cells[0].text.strip()
+        if level in verify_status:
+            set_cell(row.cells[3], verify_status[level], size=8)
+    make_paragraph_after(
+        doc, p34._p,
+        "V0, V1 and V2 are separate verification levels and are not interchangeable. V0 checks that a "
+        "clause number and title exist and that the field structure is consistent. V1 would require a "
+        "line-by-line comparison with the licensed standard text. V2 would require an auditor or SME to "
+        "confirm the form set against sample records and UAT. Only V0 has been performed (126 fields); "
+        "V1 and V2 have not been performed or commissioned. Where this document uses “verified” without "
+        "naming a level, it means V0 structure verification only. The CSV columns requirement_verified "
+        "and compliance_verified are 0 for every field, confirming that no V1 or V2 result is asserted.",
+        size=10,
     )
 
     # ---- Greek coverage wording -----------------------------------------
@@ -780,17 +969,75 @@ def build_word() -> None:
         widths=[1900, 2300, 4100, 4000, 3100], font_size=7.0, header_size=7.0,
     )
     anchor = path_table
-    for text in [
+    anchor = make_paragraph_after(
+        doc, anchor._tbl,
         "Rule parameters are stored with the field (CSV validation_parameters and YAML field_instances), "
         "not hardcoded: scoring_rule (multiply or add), likelihood_scale, impact_scale and "
         "bands[{max_score, value}]. The default above is the shipped risk library; a different scale "
         "requires a new catalog version, never a per-record override.",
-        "M12 acceptance test: for each path, submit a register with a wrong risk_score, a wrong risk_level "
-        "and a correct pair. Assert two rejections with VR-028 and one success, and assert that the "
-        "persisted score and level equal the server calculation. Repeat for opportunity priority.",
-    ]:
-        p = make_paragraph_after(doc, anchor._p if hasattr(anchor, "_p") else anchor._tbl, text, size=10)
-        anchor = p
+        size=10,
+    )
+    anchor = make_paragraph_after(
+        doc, anchor._p,
+        "AT-028 is a mandatory M12 acceptance test and a release blocker. M12 cannot be accepted while "
+        "any AT-028 case fails. On every path the server recalculates risk_score and risk_level (or "
+        "opportunity priority) from likelihood and impact, rejects any mismatch with VR-028, and persists "
+        "only the server-calculated values. A client-supplied value is never trusted or silently corrected.",
+        size=10, bold_prefix="AT-028",
+    )
+    at_heading = make_paragraph_after(
+        doc, anchor._p, "4.10.1 AT-028 mandatory M12 acceptance test", style="Heading 3", size=11,
+    )
+    at_rows = [
+        ["Test", "Path", "Test steps", "Expected server proof", "Evidence"],
+        ["AT-028-01", "Dynamic form",
+         "Create a risk register with likelihood 4, impact 5 and a supplied risk_score of 12; submit. "
+         "Repeat with risk_score 20 and risk_level low. Then submit the correct pair 20 and critical.",
+         "Server calculates 20/critical. Both mismatches are rejected with VR-028 and the expected value; "
+         "the correct pair saves 20/critical.",
+         "Two rejection responses and the saved record"],
+        ["AT-028-02", "CSV import",
+         "Import three rows: correct (4,5,20,critical); wrong score (4,5,12,critical); wrong level "
+         "(4,5,20,low).",
+         "One row succeeds; two rows fail with row number, rule_id VR-028 and expected value. Only the "
+         "correct row is persisted.",
+         "failure_report.csv and imported row count"],
+        ["AT-028-03", "XLSX import",
+         "Repeat the three-row CSV case through the XLSX importer.",
+         "Same result as CSV: one success, two VR-028 failures, no silent correction.",
+         "failure_report.csv and imported row count"],
+        ["AT-028-04", "JSON field payload",
+         "Submit a record whose plan_risk_register array contains a correct item, a wrong-score item and a "
+         "wrong-level item.",
+         "Items 2 and 3 are rejected with item index, field and expected value; item 1 is accepted and "
+         "persisted with server-calculated values.",
+         "Validation response body and stored array"],
+        ["AT-028-05", "REST API",
+         "POST a record with a wrong pair, then PATCH the same record with a wrong pair, then with the "
+         "correct pair.",
+         "Wrong POST and PATCH return HTTP 422 with rule_id VR-028 and the expected value; no write occurs. "
+         "The correct PATCH returns 2xx and a GET returns the server-calculated score and level.",
+         "HTTP request/response transcript and GET body"],
+        ["AT-028-06", "Workflow transition",
+         "In a test database, persist a record with a mismatched score, then submit, review, approve and "
+         "publish it. Correct the pair and repeat the transition.",
+         "The first transition is blocked with VR-028; after correction the transition succeeds and the "
+         "persisted values equal the server calculation.",
+         "Workflow history and transition error log"],
+    ]
+    at_table = clone_table_after(
+        doc, at_heading._p, path_table, at_rows,
+        widths=[750, 1250, 3000, 2500, 1500], font_size=7.0, header_size=7.0,
+    )
+    make_paragraph_after(
+        doc, at_table._tbl,
+        "Pass criteria: all six cases pass, and the persisted score and level equal the server calculation "
+        "after every accepted write. Any path that accepts a mismatched value, corrects it silently, or "
+        "stores a value different from the server calculation is a release blocker. Repeat AT-028-01 to "
+        "AT-028-06 for plan_opportunity_register; the expected priority bands are 4/9/25 "
+        "(low/medium/high).",
+        size=10, bold_prefix="Pass criteria",
+    )
 
     # rule catalogue row
     rule_table = None
@@ -937,6 +1184,42 @@ def build_word() -> None:
         "application (flinkiso.dctrd.us, database flinkisodb) and the local snapshot files were not queried "
         "for this classification. The counts in 8.3–8.5 are therefore exclusive to the verified active "
         "production environment in the table above, and no second deployment is mixed into them.",
+    )
+
+    # ---- 8.4: separate overlay items from department assignments --------
+    overlay_table = None
+    for table in doc.tables:
+        if table.rows and [c.text.strip() for c in table.rows[0].cells][:2] == [
+            "Overlay id", "Technical key (code)"
+        ]:
+            overlay_table = table
+            break
+    if overlay_table is None:
+        raise RuntimeError("8.4 overlay table not found")
+    insert_table_column_after(overlay_table, 5, 1050)
+    set_cell(overlay_table.rows[0].cells[5], "Items", size=8, bold=True,
+             color=RGBColor(0xFF, 0xFF, 0xFF))
+    set_cell(overlay_table.rows[0].cells[6], "Department assignments", size=8, bold=True,
+             color=RGBColor(0xFF, 0xFF, 0xFF))
+    overlay_counts = {
+        "m8-staging-test": ("2 (flinkiso)", "1 (department)"),
+        "default_iso_pack": ("24 (library)", "0"),
+        "iso9001_2015_company": ("0", "0"),
+    }
+    for row in overlay_table.rows[1:]:
+        code = row.cells[1].text.strip()
+        items, assignments = overlay_counts.get(code, (row.cells[5].text.strip(), "0"))
+        set_cell(row.cells[5], items, size=8)
+        set_cell(row.cells[6], assignments, size=8)
+    set_grid_widths(overlay_table._tbl, [600, 1500, 1400, 1500, 550, 800, 1050, 850, 1000])
+    make_paragraph_after(
+        doc, overlay_table._tbl,
+        "Items and department assignments are separate counts and are not interchangeable. "
+        "m8-staging-test has 2 overlay items (flinkiso) and 1 active department assignment; "
+        "default_iso_pack has 24 overlay items (library) and 0 department assignments; "
+        "iso9001_2015_company has 0 overlay items and 0 department assignments. The totals in 8.3 "
+        "(26 items and 1 assignment) are the sum of these two columns.",
+        size=9,
     )
 
     # ---- deliverables list ----------------------------------------------
@@ -1102,7 +1385,116 @@ def build_word() -> None:
     p_end = make_paragraph_after(doc, manifest_table._tbl, "End of Appendix D. The combined bundle remains the client-facing JSON file; the individual schema files are the implementation source.", size=9)
     spacer_after(doc, p_end._p, size=8)
 
+    # ---- 12.4: one consolidated scope-freeze decision register ----------
+    p_tests = find_para(doc, "Automated tests and UAT scripts")
+    set_cell_text_paragraph(
+        p_tests,
+        "Automated tests and UAT scripts (including Greek regression, CSV = Word consistency and AT-028 "
+        "as a mandatory release blocker).",
+    )
+    p124 = find_para(doc, "12.4 Client decisions required before freeze")
+    p1241 = find_para(doc, "12.4.1 Additional decisions")
+    p125 = find_para(doc, "12.5 Change control after freeze")
+    remove_elements_between(doc, p124._p, p1241._p)
+    remove_elements_between(doc, p1241._p, p125._p, include_start=True)
+
+    p124_intro = make_paragraph_after(
+        doc, p124._p,
+        "All outstanding scope-freeze decisions are consolidated in this single register. The earlier "
+        "bullet list and the separate decision table have been merged here; no decision is recorded "
+        "elsewhere. Each row states the options, the recommended default and the consequence if the "
+        "client does not confirm. Sign-off in 12.6 is valid only when every row has a recorded choice.",
+        size=10,
+    )
+    decision_rows = [
+        ["#", "Decision", "Options", "Recommended default", "If not confirmed"],
+        ["D1", "Quality Manager record scope",
+         "A: all records\nB: assigned records only", "A: all records",
+         "Permission model remains unsigned"],
+        ["D2", "Quality Manager overlay publish",
+         "A: publish content overlays, not catalog definitions\nB: no publish rights",
+         "A: content overlays only", "Overlay workflow remains unsigned"],
+        ["D3", "Quality Manager catalog rights",
+         "A: view and review only; no manage, publish or import\nB: manage catalog definitions",
+         "A: view and review only", "Catalog governance remains unsigned"],
+        ["D4", "VR-022 uniqueness on codes and references",
+         "A: enforce on the seven fields (already in the v1.3.1 CSV)\nB: defer to M12",
+         "A: enforce", "Freeze may proceed; unique-key rule unconfirmed"],
+        ["D5", "VR-020 allowed roles",
+         "A: admin+QM approver; admin+QM+auditor lead auditor\nB: different role list",
+         "A: as stated", "Approval workflow remains unsigned"],
+        ["D6", "Numeric parameters (VR-003 and VR-007)",
+         "A: confirm the defaults in 4.6\nB: supply per-field min, max and scale",
+         "A: confirm defaults", "Validation parameters incomplete"],
+        ["D7", "Attachment parameters (VR-010)",
+         "A: pdf, docx, xlsx, png, jpg; 20 MB; 5 files\nB: different policy",
+         "A: as stated", "Attachment validation incomplete"],
+        ["D8", "Score scales (VR-016)",
+         "A: satisfaction 0–100; significance 1–25\nB: different scales",
+         "A: as stated", "Scoring validation incomplete"],
+        ["D9", "JSON schemas (VR-023)",
+         "A: confirm the seven schemas; registers 1.1.0\nB: request schema changes",
+         "A: confirm", "Import and API contract not frozen"],
+        ["D10", "Cross-module reports",
+         "A: union sections; keep 141 fields\nB: add five relation fields (141 to 146)",
+         "A: union sections", "Report scope not frozen"],
+        ["D11", "Verification level",
+         "A: accept V0 only with the 1.6 disclaimer\nB: commission a V1 wording review\n"
+         "C: commission V1 and V2",
+         "A: V0 only", "No V1/V2 work starts; V0 remains the only claim"],
+        ["D12", "Greek coverage",
+         "A: G1 full el coverage before M12 (selected 30 November 2026)\nB: G2 core coverage\n"
+         "C: G3 preserve existing only",
+         "A: G1", "G1 remains the M12 acceptance gate; 422 keys outstanding"],
+        ["D13", "Urdu",
+         "A: optional\nB: required\nC: not required", "A: optional",
+         "No Urdu work; en, el and ar unaffected"],
+        ["D14", "Production classification",
+         "A: confirm the 8.5 result\nB: reject and re-run the read-only inventory",
+         "A: confirm", "Section 8 remains unsigned"],
+        ["D15", "Test and empty-draft records",
+         "A: keep all records unchanged\nB: archive m8-staging-test after written approval\n"
+         "C: archive iso9001_2015_company after written approval\nD: both B and C",
+         "A: keep unchanged", "No production record is touched"],
+        ["D16", "Calculated risk score (VR-028)",
+         "A: 5×5 multiply; risk bands 4/9/15/25; opportunity 4/9/25\nB: different scale or bands",
+         "A: confirm defaults", "VR-028 defaults apply; AT-028 remains a release blocker"],
+        ["D17", "17 clause-to-module mappings",
+         "A: accept as complete initial scope, including 7.4 in the competence mapping\n"
+         "B: add or remove a mapping",
+         "A: accept", "Scope not frozen"],
+        ["D18", "141-field dictionary",
+         "A: accept after the 15-field merge\nB: add or remove fields (new catalog version)",
+         "A: accept", "Appendix B and the CSV remain unsigned"],
+        ["D19", "Risk-bearing module list and 4.3 conditions",
+         "A: accept the list and condition expressions as written\nB: amend the list or expressions",
+         "A: accept", "Conditional validation not frozen"],
+        ["D20", "Reports and PDF templates",
+         "A: accept 8 reports and 7 PDF templates\nB: add or remove a report or template",
+         "A: accept", "Report build not authorised"],
+    ]
+    decision_base = None
+    for table in doc.tables:
+        if table.rows and [c.text.strip() for c in table.rows[0].cells][:2] == ["Path", "Entry point"]:
+            decision_base = table
+            break
+    if decision_base is None:
+        raise RuntimeError("12.4 decision table template not found")
+    decision_table = clone_table_after(
+        doc, p124_intro._p, decision_base, decision_rows,
+        widths=[500, 2100, 3500, 1600, 1300], font_size=7.0, header_size=7.0,
+    )
+    make_paragraph_after(
+        doc, decision_table._tbl,
+        "Confirmed decisions are recorded in the 12.6 sign-off table and become part of the frozen M11 "
+        "baseline. A later change is a change request under 12.5. D14 and D15 authorise no data change on "
+        "their own; option A for both keeps every production record unchanged.",
+        size=9,
+    )
+
+    normalize_document_formatting(doc)
     doc.save(str(OUT_DOCX))
+
 
 
 def set_cell_text_paragraph(p: Paragraph, text: str, size: float = 10.0) -> None:
@@ -1288,7 +1680,6 @@ def build_delivery() -> None:
     if extra.exists():
         extra.unlink()
     with zipfile.ZipFile(DELIVERY_ZIP, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(DELIVERY, arcname=DELIVERY.name)
         for path in sorted(DELIVERY.iterdir()):
             zf.write(path, arcname=f"{DELIVERY.name}/{path.name}")
 
