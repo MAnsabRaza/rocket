@@ -18,7 +18,7 @@
 
 return [
 
-    'locales' => ['en', 'el', 'ar'],
+    'locales' => ['en', 'el', 'ar', 'ur'],
 
     'fallback_locale' => 'en',
 

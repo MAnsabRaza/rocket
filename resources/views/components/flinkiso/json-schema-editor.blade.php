@@ -1,0 +1,58 @@
+{{-- VR-023 + VR-028 dynamic JSON array editor. Schema properties are data-driven. --}}
+@php
+    $properties = (array)($schema['items']['properties'] ?? $schema['properties'] ?? []);
+    $requiredProperties = (array)($schema['items']['required'] ?? $schema['required'] ?? []);
+    $usesVr028 = $field->validationRules->contains(fn ($rule) => $rule->rule_id === 'VR-028');
+    $vr028 = (array)(((array)($field->validation_parameters ?? []))['VR-028'] ?? []);
+    $calculatedFields = (array)($vr028['calculated_fields'] ?? []);
+@endphp
+
+<div
+    class="json-schema-editor"
+    data-json-editor
+    data-schema="{{ json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
+    data-schema-ref="{{ $schema['$id'] ?? '' }}"
+    data-schema-version="{{ $schema['version'] ?? '1.0.0' }}"
+    data-rule="VR-023"
+    @if ($usesVr028) data-rule-vr028="true" @endif
+>
+    <input type="hidden" name="{{ $inputName }}" value="{{ $jsonValue }}" data-json-output @if ($required) required @endif>
+
+    <div class="json-rows" data-json-rows>
+        {{-- One starter row; JS clones it. Schema properties, not hardcoded field names. --}}
+        <div class="json-row" data-json-row>
+            @foreach ($properties as $propertyKey => $propertySchema)
+                <label>
+                    {{ $propertyKey }}
+                    @if (in_array($propertyKey, $requiredProperties, true)) <span aria-hidden="true">*</span>@endif
+                    <input
+                        type="{{ in_array($propertySchema['type'] ?? 'string', ['integer','number'], true) ? 'number' : ((($propertySchema['format'] ?? '') === 'date') ? 'date' : 'text') }}"
+                        data-json-prop="{{ $propertyKey }}"
+                        @if (!empty($propertySchema['enum'])) data-json-enum="{{ implode(',', array_map('strval', (array)$propertySchema['enum'])) }}" @endif
+                        @if (isset($propertySchema['minimum'])) min="{{ $propertySchema['minimum'] }}" @endif
+                        @if (isset($propertySchema['maximum'])) max="{{ $propertySchema['maximum'] }}" @endif
+                        @if (isset($propertySchema['minLength'])) minlength="{{ $propertySchema['minLength'] }}" @endif
+                        @if (isset($propertySchema['maxLength'])) maxlength="{{ $propertySchema['maxLength'] }}" @endif
+                        @if (in_array($propertyKey, $requiredProperties, true)) required @endif
+                        @if ($readonly) readonly aria-readonly="true" @endif
+                    >
+                </label>
+            @endforeach
+            @if (!$readonly)
+                <button type="button" class="remove-json-row" data-remove-json-row>{{ __('flinkiso_catalog.delete') }}</button>
+            @endif
+        </div>
+    </div>
+
+    @if (!$readonly)
+        <button type="button" class="add-json-row" data-add-json-row>{{ __('flinkiso_catalog.add_value') }}</button>
+    @endif
+
+    @if ($usesVr028)
+        <div class="vr028-preview" data-vr028-preview>
+            @foreach ($calculatedFields as $calculated)
+                <span data-preview-field="{{ $calculated['field'] ?? '' }}" data-source="{{ $calculated['source'] ?? '' }}"></span>
+            @endforeach
+        </div>
+    @endif
+</div>

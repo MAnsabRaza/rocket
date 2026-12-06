@@ -1,0 +1,446 @@
+﻿key,namespace,surface,source_en,translation_el,translation_ar,status
+flinkiso.fields.common_due_date,flinkiso.fields,form label,Due Date,Ημερομηνία λήξης,تاريخ الاستحقاق,translated
+flinkiso.fields.common_responsible_person,flinkiso.fields,form label,Responsible Person,Υπεύθυνο πρόσωπο,الشخص المسؤول,translated
+flinkiso.fields.common_status,flinkiso.fields,form label,Status,Κατάσταση,الحالة,translated
+flinkiso.fields.common_approval_date,flinkiso.fields,form label,Approval Date,Ημερομηνία έγκρισης,تاريخ الموافقة,translated
+flinkiso.fields.common_approved_by,flinkiso.fields,form label,Approved By,Εγκρίθηκε από,تمت الموافقة بواسطة,translated
+flinkiso.fields.common_review_date,flinkiso.fields,form label,Review Date,Ημερομηνία ανασκόπησης,تاريخ المراجعة,translated
+flinkiso.fields.common_reviewed_by,flinkiso.fields,form label,Reviewed By,Ανασκοπήθηκε από,تمت المراجعة بواسطة,translated
+flinkiso.fields.common_created_date,flinkiso.fields,form label,Created Date,Ημερομηνία δημιουργίας,تاريخ الإنشاء,translated
+flinkiso.fields.common_created_by,flinkiso.fields,form label,Created By,Δημιουργήθηκε από,أنشئ بواسطة,translated
+flinkiso.fields.common_version,flinkiso.fields,form label,Version,Έκδοση,الإصدار,translated
+flinkiso.fields.common_effective_date,flinkiso.fields,form label,Effective Date,Ημερομηνία ισχύος,تاريخ السريان,translated
+flinkiso.fields.common_expiry_date,flinkiso.fields,form label,Expiry Date,Ημερομηνία λήξης,تاريخ الانتهاء,translated
+flinkiso.fields.common_department,flinkiso.fields,form label,Department,Τμήμα,القسم,translated
+flinkiso.fields.common_process,flinkiso.fields,form label,Process,Διεργασία,العملية,translated
+flinkiso.fields.common_risk_level,flinkiso.fields,form label,Risk Level,Επίπεδο κινδύνου,مستوى المخاطر,translated
+flinkiso.fields.ctx_org_name,flinkiso.fields,form label,Organization Name,Επωνυμία οργανισμού,اسم المؤسسة,translated
+flinkiso.fields.ctx_org_context,flinkiso.fields,form label,Organizational Context,Οργανωτικό πλαίσιο,السياق التنظيمي,translated
+flinkiso.fields.ctx_interest_party_register,flinkiso.fields,form label,Interested Party Register,Μητρώο ενδιαφερόμενων μερών,سجل الأطراف المهتمة,translated
+flinkiso.fields.ctx_internal_issues,flinkiso.fields,form label,Internal Issues,Εσωτερικά ζητήματα,القضايا الداخلية,translated
+flinkiso.fields.ctx_external_issues,flinkiso.fields,form label,External Issues,Εξωτερικά ζητήματα,القضايا الخارجية,translated
+flinkiso.fields.ctx_qms_scope,flinkiso.fields,form label,QMS Scope Statement,Δήλωση πεδίου εφαρμογής ΣΔΠ,بيان نطاق نظام إدارة الجودة,translated
+flinkiso.fields.lead_policy_statement,flinkiso.fields,form label,Quality Policy Statement,Δήλωση πολιτικής ποιότητας,بيان سياسة الجودة,translated
+flinkiso.fields.lead_management_commitment,flinkiso.fields,form label,Management Commitment Statement,Δήλωση δέσμευσης της διοίκησης,بيان التزام الإدارة,translated
+flinkiso.fields.lead_roles_responsibilities,flinkiso.fields,form label,Roles and Responsibilities,Ρόλοι και αρμοδιότητες,الأدوار والمسؤوليات,translated
+flinkiso.fields.lead_customer_focus,flinkiso.fields,form label,Customer Focus Statement,Δήλωση εστίασης στον πελάτη,بيان التركيز على العميل,translated
+flinkiso.fields.plan_risk_register,flinkiso.fields,form label,Risk Register,Μητρώο κινδύνων,سجل المخاطر,translated
+flinkiso.fields.plan_opportunity_register,flinkiso.fields,form label,Opportunity Register,Μητρώο ευκαιριών,سجل الفرص,translated
+flinkiso.fields.plan_quality_objective,flinkiso.fields,form label,Quality Objective,Στόχος ποιότητας,هدف الجودة,translated
+flinkiso.fields.plan_objective_measure,flinkiso.fields,form label,Objective Measure,Μέτρο στόχου,مقياس الهدف,translated
+flinkiso.fields.plan_objective_target,flinkiso.fields,form label,Objective Target Value,Τιμή-στόχος,القيمة المستهدفة للهدف,translated
+flinkiso.fields.plan_objective_due_date,flinkiso.fields,form label,Objective Due Date,Ημερομηνία λήξης στόχου,تاريخ استحقاق الهدف,translated
+flinkiso.fields.plan_change_request,flinkiso.fields,form label,Change Request Description,Περιγραφή αιτήματος αλλαγής,وصف طلب التغيير,translated
+flinkiso.fields.plan_change_impact,flinkiso.fields,form label,Change Impact Assessment,Αξιολόγηση επιπτώσεων αλλαγής,تقييم أثر التغيير,translated
+flinkiso.fields.res_resource_type,flinkiso.fields,form label,Resource Type,Τύπος πόρου,نوع المورد,translated
+flinkiso.fields.res_resource_name,flinkiso.fields,form label,Resource Name,Όνομα πόρου,اسم المورد,translated
+flinkiso.fields.res_capacity_plan,flinkiso.fields,form label,Capacity Plan,Σχέδιο δυναμικότητας,خطة الطاقة,translated
+flinkiso.fields.res_infrastructure_list,flinkiso.fields,form label,Infrastructure List,Κατάλογος υποδομών,قائمة البنية التحتية,translated
+flinkiso.fields.res_environment_conditions,flinkiso.fields,form label,Environment Conditions,Συνθήκες περιβάλλοντος,ظروف البيئة,translated
+flinkiso.fields.mon_equipment_id,flinkiso.fields,form label,Equipment Identifier,Αναγνωριστικό εξοπλισμού,معرف المعدات,translated
+flinkiso.fields.mon_equipment_name,flinkiso.fields,form label,Equipment Name,Όνομα εξοπλισμού,اسم المعدات,translated
+flinkiso.fields.mon_calibration_date,flinkiso.fields,form label,Calibration Date,Ημερομηνία βαθμονόμησης,تاريخ المعايرة,translated
+flinkiso.fields.mon_calibration_result,flinkiso.fields,form label,Calibration Result,Αποτέλεσμα βαθμονόμησης,نتيجة المعايرة,translated
+flinkiso.fields.mon_next_calibration_date,flinkiso.fields,form label,Next Calibration Date,Επόμενη ημερομηνία βαθμονόμησης,تاريخ المعايرة التالي,translated
+flinkiso.fields.comp_role_title,flinkiso.fields,form label,Role Title,Τίτλος ρόλου,مسمى الدور,translated
+flinkiso.fields.comp_required_competence,flinkiso.fields,form label,Required Competence,Απαιτούμενη επάρκεια,الكفاءة المطلوبة,translated
+flinkiso.fields.comp_training_required,flinkiso.fields,form label,Training Requirement,Απαίτηση εκπαίδευσης,متطلب التدريب,translated
+flinkiso.fields.comp_evidence_attachment,flinkiso.fields,form label,Competence Evidence,Αποδεικτικά επάρκειας,أدلة الكفاءة,translated
+flinkiso.fields.comp_evaluation_date,flinkiso.fields,form label,Competence Evaluation Date,Ημερομηνία αξιολόγησης επάρκειας,تاريخ تقييم الكفاءة,translated
+flinkiso.fields.comp_awareness_statement,flinkiso.fields,form label,Awareness Statement,Δήλωση ευαισθητοποίησης,بيان الوعي,translated
+flinkiso.fields.comp_communication_plan,flinkiso.fields,form label,Communication Plan,Σχέδιο επικοινωνίας,خطة الاتصال,translated
+flinkiso.fields.qms_doc_title,flinkiso.fields,form label,Document Title,Τίτλος εγγράφου,عنوان المستند,translated
+flinkiso.fields.qms_doc_code,flinkiso.fields,form label,Document Code,Κωδικός εγγράφου,رمز المستند,translated
+flinkiso.fields.qms_doc_type,flinkiso.fields,form label,Document Type,Τύπος εγγράφου,نوع المستند,translated
+flinkiso.fields.qms_doc_location,flinkiso.fields,form label,Storage Location,Τοποθεσία αποθήκευσης,موقع التخزين,translated
+flinkiso.fields.qms_doc_retention_period,flinkiso.fields,form label,Retention Period,Περίοδος διατήρησης,فترة الاحتفاظ,translated
+flinkiso.fields.qms_doc_confidentiality,flinkiso.fields,form label,Confidentiality,Εμπιστευτικότητα,السرية,translated
+flinkiso.fields.qms_doc_revision_history,flinkiso.fields,form label,Revision History,Ιστορικό αναθεωρήσεων,سجل المراجعات,translated
+flinkiso.fields.qms_doc_change_reason,flinkiso.fields,form label,Change Reason,Αιτία αλλαγής,سبب التغيير,translated
+flinkiso.fields.qms_doc_attachment,flinkiso.fields,form label,Document Attachment,Συνημμένο έγγραφο,مرفق المستند,translated
+flinkiso.fields.qms_doc_related_process,flinkiso.fields,form label,Related Process,Σχετική διεργασία,العملية ذات الصلة,translated
+flinkiso.fields.ops_process_name,flinkiso.fields,form label,Process Name,Όνομα διεργασίας,اسم العملية,translated
+flinkiso.fields.ops_process_inputs,flinkiso.fields,form label,Process Inputs,Εισροές διεργασίας,مدخلات العملية,translated
+flinkiso.fields.ops_process_outputs,flinkiso.fields,form label,Process Outputs,Εκροές διεργασίας,مخرجات العملية,translated
+flinkiso.fields.ops_control_criteria,flinkiso.fields,form label,Control Criteria,Κριτήρια ελέγχου,معايير التحكم,translated
+flinkiso.fields.ops_acceptance_criteria,flinkiso.fields,form label,Acceptance Criteria,Κριτήρια αποδοχής,معايير القبول,translated
+flinkiso.fields.ops_resource_requirements,flinkiso.fields,form label,Resource Requirements,Απαιτήσεις πόρων,متطلبات الموارد,translated
+flinkiso.fields.ops_change_control,flinkiso.fields,form label,Change Control,Έλεγχος αλλαγών,ضبط التغيير,translated
+flinkiso.fields.ext_supplier_name,flinkiso.fields,form label,Supplier Name,Όνομα προμηθευτή,اسم المورد,translated
+flinkiso.fields.ext_supplier_code,flinkiso.fields,form label,Supplier Code,Κωδικός προμηθευτή,رمز المورد,translated
+flinkiso.fields.ext_supplier_type,flinkiso.fields,form label,Supplier Type,Τύπος προμηθευτή,نوع المورد,translated
+flinkiso.fields.ext_service_scope,flinkiso.fields,form label,Provided Service Scope,Πεδίο παρεχόμενης υπηρεσίας,نطاق الخدمة المقدمة,translated
+flinkiso.fields.ext_evaluation_criteria,flinkiso.fields,form label,Evaluation Criteria,Κριτήρια αξιολόγησης,معايير التقييم,translated
+flinkiso.fields.ext_approval_status,flinkiso.fields,form label,Approval Status,Κατάσταση έγκρισης,حالة الموافقة,translated
+flinkiso.fields.ext_contract_reference,flinkiso.fields,form label,Contract Reference,Αναφορά σύμβασης,مرجع العقد,translated
+flinkiso.fields.ext_performance_review_date,flinkiso.fields,form label,Performance Review Date,Ημερομηνία ανασκόπησης απόδοσης,تاريخ مراجعة الأداء,translated
+flinkiso.fields.svc_service_name,flinkiso.fields,form label,Service Name,Όνομα υπηρεσίας,اسم الخدمة,translated
+flinkiso.fields.svc_service_code,flinkiso.fields,form label,Service Code,Κωδικός υπηρεσίας,رمز الخدمة,translated
+flinkiso.fields.svc_delivery_process,flinkiso.fields,form label,Delivery Process,Διεργασία παράδοσης,عملية التسليم,translated
+flinkiso.fields.svc_work_instruction_ref,flinkiso.fields,form label,Work Instruction Reference,Αναφορά οδηγίας εργασίας,مرجع تعليمات العمل,translated
+flinkiso.fields.svc_identification_method,flinkiso.fields,form label,Identification Method,Μέθοδος αναγνώρισης,طريقة التعريف,translated
+flinkiso.fields.svc_traceability_required,flinkiso.fields,form label,Traceability Required,Απαιτείται ιχνηλασιμότητα,مطلوب التتبع,translated
+flinkiso.fields.svc_customer_property,flinkiso.fields,form label,Customer Property,Περιουσία πελάτη,ممتلكات العميل,translated
+flinkiso.fields.svc_post_delivery_activity,flinkiso.fields,form label,Post-delivery Activity,Δραστηριότητα μετά την παράδοση,نشاط ما بعد التسليم,translated
+flinkiso.fields.nc_reference,flinkiso.fields,form label,Nonconformity Reference,Αναφορά μη συμμόρφωσης,مرجع عدم المطابقة,translated
+flinkiso.fields.nc_description,flinkiso.fields,form label,Nonconformity Description,Περιγραφή μη συμμόρφωσης,وصف عدم المطابقة,translated
+flinkiso.fields.nc_detected_date,flinkiso.fields,form label,Detected Date,Ημερομηνία εντοπισμού,تاريخ الاكتشاف,translated
+flinkiso.fields.nc_source,flinkiso.fields,form label,Detection Source,Πηγή εντοπισμού,مصدر الاكتشاف,translated
+flinkiso.fields.nc_disposition,flinkiso.fields,form label,Disposition,Διάθεση,التصرف,translated
+flinkiso.fields.nc_correction_action,flinkiso.fields,form label,Correction Action,Ενέργεια διόρθωσης,إجراء التصحيح,translated
+flinkiso.fields.nc_verification_result,flinkiso.fields,form label,Verification Result,Αποτέλεσμα επαλήθευσης,نتيجة التحقق,translated
+flinkiso.fields.perf_metric_name,flinkiso.fields,form label,Metric Name,Όνομα δείκτη,اسم المؤشر,translated
+flinkiso.fields.perf_metric_value,flinkiso.fields,form label,Metric Value,Τιμή δείκτη,قيمة المؤشر,translated
+flinkiso.fields.perf_metric_unit,flinkiso.fields,form label,Metric Unit,Μονάδα δείκτη,وحدة المؤشر,translated
+flinkiso.fields.perf_measurement_date,flinkiso.fields,form label,Measurement Date,Ημερομηνία μέτρησης,تاريخ القياس,translated
+flinkiso.fields.perf_target_value,flinkiso.fields,form label,Target Value,Τιμή-στόχος,القيمة المستهدفة,translated
+flinkiso.fields.perf_trend,flinkiso.fields,form label,Trend,Τάση,الاتجاه,translated
+flinkiso.fields.perf_customer_satisfaction_score,flinkiso.fields,form label,Customer Satisfaction Score,Βαθμός ικανοποίησης πελάτη,درجة رضا العميل,translated
+flinkiso.fields.perf_analysis_conclusion,flinkiso.fields,form label,Analysis Conclusion,Συμπέρασμα ανάλυσης,استنتاج التحليل,translated
+flinkiso.fields.aud_audit_id,flinkiso.fields,form label,Audit Identifier,Αναγνωριστικό ελέγχου,معرف التدقيق,translated
+flinkiso.fields.aud_audit_date,flinkiso.fields,form label,Audit Date,Ημερομηνία ελέγχου,تاريخ التدقيق,translated
+flinkiso.fields.aud_audit_scope,flinkiso.fields,form label,Audit Scope,Πεδίο ελέγχου,نطاق التدقيق,translated
+flinkiso.fields.aud_audit_criteria,flinkiso.fields,form label,Audit Criteria,Κριτήρια ελέγχου,معايير التدقيق,translated
+flinkiso.fields.aud_lead_auditor,flinkiso.fields,form label,Lead Auditor,Επικεφαλής ελεγκτής,المدقق الرئيسي,translated
+flinkiso.fields.aud_audit_findings,flinkiso.fields,form label,Audit Findings,Ευρήματα ελέγχου,نتائج التدقيق,translated
+flinkiso.fields.aud_finding_classification,flinkiso.fields,form label,Finding Classification,Ταξινόμηση ευρήματος,تصنيف النتيجة,translated
+flinkiso.fields.aud_audit_report_attachment,flinkiso.fields,form label,Audit Report Attachment,Συνημμένη έκθεση ελέγχου,مرفق تقرير التدقيق,translated
+flinkiso.fields.mgmt_review_date,flinkiso.fields,form label,Management Review Date,Ημερομηνία ανασκόπησης διοίκησης,تاريخ مراجعة الإدارة,translated
+flinkiso.fields.mgmt_review_chair,flinkiso.fields,form label,Review Chair,Πρόεδρος ανασκόπησης,رئيس المراجعة,translated
+flinkiso.fields.mgmt_review_inputs,flinkiso.fields,form label,Review Inputs,Εισροές ανασκόπησης,مدخلات المراجعة,translated
+flinkiso.fields.mgmt_review_outputs,flinkiso.fields,form label,Review Outputs,Εκροές ανασκόπησης,مخرجات المراجعة,translated
+flinkiso.fields.mgmt_decisions,flinkiso.fields,form label,Decisions,Αποφάσεις,القرارات,translated
+flinkiso.fields.mgmt_actions_due_date,flinkiso.fields,form label,Actions Due Date,Ημερομηνία λήξης ενεργειών,تاريخ استحقاق الإجراءات,translated
+flinkiso.fields.mgmt_review_status,flinkiso.fields,form label,Review Status,Κατάσταση ανασκόπησης,حالة المراجعة,translated
+flinkiso.fields.ca_reference,flinkiso.fields,form label,Corrective Action Reference,Αναφορά διορθωτικής ενέργειας,مرجع الإجراء التصحيحي,translated
+flinkiso.fields.ca_problem_description,flinkiso.fields,form label,Problem Description,Περιγραφή προβλήματος,وصف المشكلة,translated
+flinkiso.fields.ca_root_cause,flinkiso.fields,form label,Root Cause,Βασική αιτία,السبب الجذري,translated
+flinkiso.fields.ca_immediate_action,flinkiso.fields,form label,Immediate Action,Άμεση ενέργεια,الإجراء الفوري,translated
+flinkiso.fields.ca_corrective_action,flinkiso.fields,form label,Corrective Action,Διορθωτική ενέργεια,الإجراء التصحيحي,translated
+flinkiso.fields.ca_effectiveness_check,flinkiso.fields,form label,Effectiveness Check,Έλεγχος αποτελεσματικότητας,فحص الفعالية,translated
+flinkiso.fields.env_aspect_name,flinkiso.fields,form label,Aspect Name,Όνομα πτυχής,اسم الجانب,translated
+flinkiso.fields.env_aspect_activity,flinkiso.fields,form label,Activity or Product,Δραστηριότητα ή προϊόν,النشاط أو المنتج,translated
+flinkiso.fields.env_aspect_aspect_type,flinkiso.fields,form label,Aspect Type,Τύπος πτυχής,نوع الجانب,translated
+flinkiso.fields.env_aspect_impact_description,flinkiso.fields,form label,Environmental Impact,Περιβαλλοντική επίπτωση,الأثر البيئي,translated
+flinkiso.fields.env_aspect_impact_severity,flinkiso.fields,form label,Impact Severity,Σοβαρότητα επίπτωσης,شدة الأثر,translated
+flinkiso.fields.env_aspect_condition,flinkiso.fields,form label,Operating Condition,Συνθήκη λειτουργίας,ظرف التشغيل,translated
+flinkiso.fields.env_aspect_frequency,flinkiso.fields,form label,Frequency,Συχνότητα,التكرار,translated
+flinkiso.fields.env_aspect_significance_score,flinkiso.fields,form label,Significance Score,Βαθμός σημαντικότητας,درجة الأهمية,translated
+flinkiso.fields.env_aspect_significant,flinkiso.fields,form label,Significant Aspect,Σημαντική πτυχή,جانب مهم,translated
+flinkiso.fields.env_aspect_legal_requirement,flinkiso.fields,form label,Legal Requirement,Νομική απαίτηση,المتطلب القانوني,translated
+flinkiso.fields.env_aspect_control_measure,flinkiso.fields,form label,Control Measure,Μέτρο ελέγχου,إجراء التحكم,translated
+flinkiso.fields.env_aspect_operational_control,flinkiso.fields,form label,Operational Control,Λειτουργικός έλεγχος,التحكم التشغيلي,translated
+flinkiso.fields.env_aspect_monitoring_method,flinkiso.fields,form label,Monitoring Method,Μέθοδος παρακολούθησης,طريقة المراقبة,translated
+flinkiso.fields.env_aspect_emergency_plan_ref,flinkiso.fields,form label,Emergency Plan Reference,Αναφορά σχεδίου έκτακτης ανάγκης,مرجع خطة الطوارئ,translated
+flinkiso.fields.compenv_requirement_source,flinkiso.fields,form label,Requirement Source,Πηγή απαίτησης,مصدر المتطلب,translated
+flinkiso.fields.compenv_legal_reference,flinkiso.fields,form label,Legal Reference,Νομική αναφορά,المرجع القانوني,translated
+flinkiso.fields.compenv_compliance_status,flinkiso.fields,form label,Compliance Status,Κατάσταση συμμόρφωσης,حالة الامتثال,translated
+flinkiso.fields.compenv_evaluation_date,flinkiso.fields,form label,Evaluation Date,Ημερομηνία αξιολόγησης,تاريخ التقييم,translated
+flinkiso.fields.compenv_evaluator,flinkiso.fields,form label,Evaluator,Αξιολογητής,المقيم,translated
+flinkiso.fields.compenv_evidence_attachment,flinkiso.fields,form label,Compliance Evidence,Αποδεικτικά συμμόρφωσης,أدلة الامتثال,translated
+flinkiso.fields.compenv_noncompliance_action,flinkiso.fields,form label,Noncompliance Action,Ενέργεια μη συμμόρφωσης,إجراء عدم الامتثال,translated
+flinkiso.fields.compenv_next_review_date,flinkiso.fields,form label,Next Review Date,Επόμενη ημερομηνία ανασκόπησης,تاريخ المراجعة التالي,translated
+flinkiso.help.common_due_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία λήξης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-021.","مساعدة «تاريخ الاستحقاق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-021.",translated
+flinkiso.help.common_responsible_person,flinkiso.help,help text,,"Βοήθεια για «Υπεύθυνο πρόσωπο»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026.","مساعدة «الشخص المسؤول»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026.",translated
+flinkiso.help.common_status,flinkiso.help,help text,,"Βοήθεια για «Κατάσταση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «الحالة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.common_approval_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία έγκρισης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-015, VR-021.","مساعدة «تاريخ الموافقة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-015, VR-021.",translated
+flinkiso.help.common_approved_by,flinkiso.help,help text,,"Βοήθεια για «Εγκρίθηκε από»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-013, VR-026, VR-020, VR-027.","مساعدة «تمت الموافقة بواسطة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-013, VR-026, VR-020, VR-027.",translated
+flinkiso.help.common_review_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-015.","مساعدة «تاريخ المراجعة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-015.",translated
+flinkiso.help.common_reviewed_by,flinkiso.help,help text,,"Βοήθεια για «Ανασκοπήθηκε από»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-026, VR-020.","مساعدة «تمت المراجعة بواسطة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-026, VR-020.",translated
+flinkiso.help.common_created_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία δημιουργίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία και ώρα. Κανόνες επικύρωσης: VR-001, VR-004, VR-015.","مساعدة «تاريخ الإنشاء»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ ووقت. قواعد التحقق: VR-001, VR-004, VR-015.",translated
+flinkiso.help.common_created_by,flinkiso.help,help text,,"Βοήθεια για «Δημιουργήθηκε από»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026.","مساعدة «أنشئ بواسطة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026.",translated
+flinkiso.help.common_version,flinkiso.help,help text,,"Βοήθεια για «Έκδοση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 20). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «الإصدار»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 20). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.common_effective_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία ισχύος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-021.","مساعدة «تاريخ السريان»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-021.",translated
+flinkiso.help.common_expiry_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία λήξης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-021.","مساعدة «تاريخ الانتهاء»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-021.",translated
+flinkiso.help.common_department,flinkiso.help,help text,,"Βοήθεια για «Τμήμα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Τμήμα. Κανόνες επικύρωσης: VR-013, VR-026.","مساعدة «القسم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قسم. قواعد التحقق: VR-013, VR-026.",translated
+flinkiso.help.common_process,flinkiso.help,help text,,"Βοήθεια για «Διεργασία»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Διεργασία. Κανόνες επικύρωσης: VR-013, VR-026.","مساعدة «العملية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عملية. قواعد التحقق: VR-013, VR-026.",translated
+flinkiso.help.common_risk_level,flinkiso.help,help text,,"Βοήθεια για «Επίπεδο κινδύνου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-013, VR-005.","مساعدة «مستوى المخاطر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-013, VR-005.",translated
+flinkiso.help.ctx_org_name,flinkiso.help,help text,,"Βοήθεια για «Επωνυμία οργανισμού»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم المؤسسة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ctx_org_context,flinkiso.help,help text,,"Βοήθεια για «Οργανωτικό πλαίσιο»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «السياق التنظيمي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ctx_interest_party_register,flinkiso.help,help text,,Βοήθεια για «Μητρώο ενδιαφερόμενων μερών»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-023.,مساعدة «سجل الأطراف المهتمة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-023.,translated
+flinkiso.help.ctx_internal_issues,flinkiso.help,help text,,Βοήθεια για «Εσωτερικά ζητήματα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «القضايا الداخلية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ctx_external_issues,flinkiso.help,help text,,Βοήθεια για «Εξωτερικά ζητήματα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «القضايا الخارجية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ctx_qms_scope,flinkiso.help,help text,,"Βοήθεια για «Δήλωση πεδίου εφαρμογής ΣΔΠ»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «بيان نطاق نظام إدارة الجودة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.lead_policy_statement,flinkiso.help,help text,,"Βοήθεια για «Δήλωση πολιτικής ποιότητας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «بيان سياسة الجودة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.lead_management_commitment,flinkiso.help,help text,,Βοήθεια για «Δήλωση δέσμευσης της διοίκησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «بيان التزام الإدارة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.lead_roles_responsibilities,flinkiso.help,help text,,"Βοήθεια για «Ρόλοι και αρμοδιότητες»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-001, VR-023.","مساعدة «الأدوار والمسؤوليات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-001, VR-023.",translated
+flinkiso.help.lead_customer_focus,flinkiso.help,help text,,Βοήθεια για «Δήλωση εστίασης στον πελάτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «بيان التركيز على العميل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.plan_risk_register,flinkiso.help,help text,,"Βοήθεια για «Μητρώο κινδύνων»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-001, VR-023, VR-028.","مساعدة «سجل المخاطر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-001, VR-023, VR-028.",translated
+flinkiso.help.plan_opportunity_register,flinkiso.help,help text,,"Βοήθεια για «Μητρώο ευκαιριών»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-023, VR-028.","مساعدة «سجل الفرص»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-023, VR-028.",translated
+flinkiso.help.plan_quality_objective,flinkiso.help,help text,,"Βοήθεια για «Στόχος ποιότητας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «هدف الجودة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.plan_objective_measure,flinkiso.help,help text,,Βοήθεια για «Μέτρο στόχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «مقياس الهدف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.plan_objective_target,flinkiso.help,help text,,"Βοήθεια για «Τιμή-στόχος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δεκαδικός αριθμός. Κανόνες επικύρωσης: VR-003, VR-007.","مساعدة «القيمة المستهدفة للهدف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عدد عشري. قواعد التحقق: VR-003, VR-007.",translated
+flinkiso.help.plan_objective_due_date,flinkiso.help,help text,,Βοήθεια για «Ημερομηνία λήξης στόχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004.,مساعدة «تاريخ استحقاق الهدف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004.,translated
+flinkiso.help.plan_change_request,flinkiso.help,help text,,Βοήθεια για «Περιγραφή αιτήματος αλλαγής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «وصف طلب التغيير»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.plan_change_impact,flinkiso.help,help text,,Βοήθεια για «Αξιολόγηση επιπτώσεων αλλαγής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «تقييم أثر التغيير»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.res_resource_type,flinkiso.help,help text,,"Βοήθεια για «Τύπος πόρου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «نوع المورد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.res_resource_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα πόρου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم المورد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.res_capacity_plan,flinkiso.help,help text,,Βοήθεια για «Σχέδιο δυναμικότητας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «خطة الطاقة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.res_infrastructure_list,flinkiso.help,help text,,Βοήθεια για «Κατάλογος υποδομών»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-023.,مساعدة «قائمة البنية التحتية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-023.,translated
+flinkiso.help.res_environment_conditions,flinkiso.help,help text,,Βοήθεια για «Συνθήκες περιβάλλοντος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «ظروف البيئة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.mon_equipment_id,flinkiso.help,help text,,"Βοήθεια για «Αναγνωριστικό εξοπλισμού»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «معرف المعدات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.mon_equipment_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα εξοπλισμού»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم المعدات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.mon_calibration_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία βαθμονόμησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-015.","مساعدة «تاريخ المعايرة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-015.",translated
+flinkiso.help.mon_calibration_result,flinkiso.help,help text,,"Βοήθεια για «Αποτέλεσμα βαθμονόμησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-013, VR-005.","مساعدة «نتيجة المعايرة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-013, VR-005.",translated
+flinkiso.help.mon_next_calibration_date,flinkiso.help,help text,,"Βοήθεια για «Επόμενη ημερομηνία βαθμονόμησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-021.","مساعدة «تاريخ المعايرة التالي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-021.",translated
+flinkiso.help.comp_role_title,flinkiso.help,help text,,"Βοήθεια για «Τίτλος ρόλου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «مسمى الدور»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.comp_required_competence,flinkiso.help,help text,,"Βοήθεια για «Απαιτούμενη επάρκεια»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «الكفاءة المطلوبة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.comp_training_required,flinkiso.help,help text,,Βοήθεια για «Απαίτηση εκπαίδευσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «متطلب التدريب»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.comp_evidence_attachment,flinkiso.help,help text,,Βοήθεια για «Αποδεικτικά επάρκειας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Συνημμένο. Κανόνες επικύρωσης: VR-010.,مساعدة «أدلة الكفاءة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مرفق. قواعد التحقق: VR-010.,translated
+flinkiso.help.comp_evaluation_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία αξιολόγησης επάρκειας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-015.","مساعدة «تاريخ تقييم الكفاءة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-015.",translated
+flinkiso.help.comp_awareness_statement,flinkiso.help,help text,,Βοήθεια για «Δήλωση ευαισθητοποίησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «بيان الوعي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.comp_communication_plan,flinkiso.help,help text,,Βοήθεια για «Σχέδιο επικοινωνίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «خطة الاتصال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.qms_doc_title,flinkiso.help,help text,,"Βοήθεια για «Τίτλος εγγράφου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «عنوان المستند»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.qms_doc_code,flinkiso.help,help text,,"Βοήθεια για «Κωδικός εγγράφου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «رمز المستند»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.qms_doc_type,flinkiso.help,help text,,"Βοήθεια για «Τύπος εγγράφου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «نوع المستند»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.qms_doc_location,flinkiso.help,help text,,Βοήθεια για «Τοποθεσία αποθήκευσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-002.,مساعدة «موقع التخزين»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-002.,translated
+flinkiso.help.qms_doc_retention_period,flinkiso.help,help text,,Βοήθεια για «Περίοδος διατήρησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-002.,مساعدة «فترة الاحتفاظ»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-002.,translated
+flinkiso.help.qms_doc_confidentiality,flinkiso.help,help text,,Βοήθεια για «Εμπιστευτικότητα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-005.,مساعدة «السرية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-005.,translated
+flinkiso.help.qms_doc_revision_history,flinkiso.help,help text,,Βοήθεια για «Ιστορικό αναθεωρήσεων»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «سجل المراجعات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.qms_doc_change_reason,flinkiso.help,help text,,Βοήθεια για «Αιτία αλλαγής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «سبب التغيير»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.qms_doc_attachment,flinkiso.help,help text,,Βοήθεια για «Συνημμένο έγγραφο»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Συνημμένο. Κανόνες επικύρωσης: VR-010.,مساعدة «مرفق المستند»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مرفق. قواعد التحقق: VR-010.,translated
+flinkiso.help.qms_doc_related_process,flinkiso.help,help text,,Βοήθεια για «Σχετική διεργασία»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Διεργασία. Κανόνες επικύρωσης: VR-026.,مساعدة «العملية ذات الصلة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عملية. قواعد التحقق: VR-026.,translated
+flinkiso.help.ops_process_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα διεργασίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم العملية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ops_process_inputs,flinkiso.help,help text,,Βοήθεια για «Εισροές διεργασίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «مدخلات العملية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ops_process_outputs,flinkiso.help,help text,,Βοήθεια για «Εκροές διεργασίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «مخرجات العملية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ops_control_criteria,flinkiso.help,help text,,Βοήθεια για «Κριτήρια ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «معايير التحكم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ops_acceptance_criteria,flinkiso.help,help text,,Βοήθεια για «Κριτήρια αποδοχής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «معايير القبول»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ops_resource_requirements,flinkiso.help,help text,,Βοήθεια για «Απαιτήσεις πόρων»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «متطلبات الموارد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ops_change_control,flinkiso.help,help text,,Βοήθεια για «Έλεγχος αλλαγών»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «ضبط التغيير»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ext_supplier_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα προμηθευτή»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم المورد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ext_supplier_code,flinkiso.help,help text,,"Βοήθεια για «Κωδικός προμηθευτή»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «رمز المورد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.ext_supplier_type,flinkiso.help,help text,,"Βοήθεια για «Τύπος προμηθευτή»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «نوع المورد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.ext_service_scope,flinkiso.help,help text,,"Βοήθεια για «Πεδίο παρεχόμενης υπηρεσίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «نطاق الخدمة المقدمة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ext_evaluation_criteria,flinkiso.help,help text,,Βοήθεια για «Κριτήρια αξιολόγησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «معايير التقييم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ext_approval_status,flinkiso.help,help text,,"Βοήθεια για «Κατάσταση έγκρισης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-013, VR-005.","مساعدة «حالة الموافقة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-013, VR-005.",translated
+flinkiso.help.ext_contract_reference,flinkiso.help,help text,,Βοήθεια για «Αναφορά σύμβασης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-002.,مساعدة «مرجع العقد»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-002.,translated
+flinkiso.help.ext_performance_review_date,flinkiso.help,help text,,Βοήθεια για «Ημερομηνία ανασκόπησης απόδοσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004.,مساعدة «تاريخ مراجعة الأداء»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004.,translated
+flinkiso.help.svc_service_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα υπηρεσίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم الخدمة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.svc_service_code,flinkiso.help,help text,,"Βοήθεια για «Κωδικός υπηρεσίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «رمز الخدمة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.svc_delivery_process,flinkiso.help,help text,,Βοήθεια για «Διεργασία παράδοσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «عملية التسليم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.svc_work_instruction_ref,flinkiso.help,help text,,Βοήθεια για «Αναφορά οδηγίας εργασίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-002.,مساعدة «مرجع تعليمات العمل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-002.,translated
+flinkiso.help.svc_identification_method,flinkiso.help,help text,,Βοήθεια για «Μέθοδος αναγνώρισης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «طريقة التعريف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.svc_traceability_required,flinkiso.help,help text,,Βοήθεια για «Απαιτείται ιχνηλασιμότητα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ναι/Όχι. Κανόνες επικύρωσης: κανένας.,مساعدة «مطلوب التتبع»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نعم/لا. قواعد التحقق: لا يوجد.,translated
+flinkiso.help.svc_customer_property,flinkiso.help,help text,,Βοήθεια για «Περιουσία πελάτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «ممتلكات العميل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.svc_post_delivery_activity,flinkiso.help,help text,,Βοήθεια για «Δραστηριότητα μετά την παράδοση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «نشاط ما بعد التسليم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.nc_reference,flinkiso.help,help text,,"Βοήθεια για «Αναφορά μη συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «مرجع عدم المطابقة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.nc_description,flinkiso.help,help text,,"Βοήθεια για «Περιγραφή μη συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «وصف عدم المطابقة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.nc_detected_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία εντοπισμού»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-001, VR-004, VR-015.","مساعدة «تاريخ الاكتشاف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-001, VR-004, VR-015.",translated
+flinkiso.help.nc_source,flinkiso.help,help text,,"Βοήθεια για «Πηγή εντοπισμού»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «مصدر الاكتشاف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.nc_disposition,flinkiso.help,help text,,"Βοήθεια για «Διάθεση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «التصرف»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.nc_correction_action,flinkiso.help,help text,,Βοήθεια για «Ενέργεια διόρθωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «إجراء التصحيح»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.nc_verification_result,flinkiso.help,help text,,Βοήθεια για «Αποτέλεσμα επαλήθευσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «نتيجة التحقق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.perf_metric_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα δείκτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم المؤشر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.perf_metric_value,flinkiso.help,help text,,"Βοήθεια για «Τιμή δείκτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δεκαδικός αριθμός. Κανόνες επικύρωσης: VR-001, VR-003, VR-007.","مساعدة «قيمة المؤشر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عدد عشري. قواعد التحقق: VR-001, VR-003, VR-007.",translated
+flinkiso.help.perf_metric_unit,flinkiso.help,help text,,"Βοήθεια για «Μονάδα δείκτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 50). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «وحدة المؤشر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 50). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.perf_measurement_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία μέτρησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-001, VR-004, VR-015.","مساعدة «تاريخ القياس»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-001, VR-004, VR-015.",translated
+flinkiso.help.perf_target_value,flinkiso.help,help text,,"Βοήθεια για «Τιμή-στόχος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δεκαδικός αριθμός. Κανόνες επικύρωσης: VR-003, VR-007.","مساعدة «القيمة المستهدفة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عدد عشري. قواعد التحقق: VR-003, VR-007.",translated
+flinkiso.help.perf_trend,flinkiso.help,help text,,Βοήθεια για «Τάση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-005.,مساعدة «الاتجاه»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-005.,translated
+flinkiso.help.perf_customer_satisfaction_score,flinkiso.help,help text,,"Βοήθεια για «Βαθμός ικανοποίησης πελάτη»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δεκαδικός αριθμός. Κανόνες επικύρωσης: VR-016, VR-007.","مساعدة «درجة رضا العميل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عدد عشري. قواعد التحقق: VR-016, VR-007.",translated
+flinkiso.help.perf_analysis_conclusion,flinkiso.help,help text,,Βοήθεια για «Συμπέρασμα ανάλυσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «استنتاج التحليل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.aud_audit_id,flinkiso.help,help text,,"Βοήθεια για «Αναγνωριστικό ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «معرف التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.aud_audit_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-001, VR-004.","مساعدة «تاريخ التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-001, VR-004.",translated
+flinkiso.help.aud_audit_scope,flinkiso.help,help text,,"Βοήθεια για «Πεδίο ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «نطاق التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.aud_audit_criteria,flinkiso.help,help text,,"Βοήθεια για «Κριτήρια ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «معايير التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.aud_lead_auditor,flinkiso.help,help text,,"Βοήθεια για «Επικεφαλής ελεγκτής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026, VR-020.","مساعدة «المدقق الرئيسي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026, VR-020.",translated
+flinkiso.help.aud_audit_findings,flinkiso.help,help text,,Βοήθεια για «Ευρήματα ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-023.,مساعدة «نتائج التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-023.,translated
+flinkiso.help.aud_finding_classification,flinkiso.help,help text,,Βοήθεια για «Ταξινόμηση ευρήματος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-005.,مساعدة «تصنيف النتيجة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-005.,translated
+flinkiso.help.aud_audit_report_attachment,flinkiso.help,help text,,Βοήθεια για «Συνημμένη έκθεση ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Συνημμένο. Κανόνες επικύρωσης: VR-010.,مساعدة «مرفق تقرير التدقيق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مرفق. قواعد التحقق: VR-010.,translated
+flinkiso.help.mgmt_review_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία ανασκόπησης διοίκησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-001, VR-004.","مساعدة «تاريخ مراجعة الإدارة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-001, VR-004.",translated
+flinkiso.help.mgmt_review_chair,flinkiso.help,help text,,"Βοήθεια για «Πρόεδρος ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026.","مساعدة «رئيس المراجعة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026.",translated
+flinkiso.help.mgmt_review_inputs,flinkiso.help,help text,,Βοήθεια για «Εισροές ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «مدخلات المراجعة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.mgmt_review_outputs,flinkiso.help,help text,,Βοήθεια για «Εκροές ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «مخرجات المراجعة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.mgmt_decisions,flinkiso.help,help text,,Βοήθεια για «Αποφάσεις»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Δομημένο JSON. Κανόνες επικύρωσης: VR-023.,مساعدة «القرارات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: JSON منظم. قواعد التحقق: VR-023.,translated
+flinkiso.help.mgmt_actions_due_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία λήξης ενεργειών»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-021.","مساعدة «تاريخ استحقاق الإجراءات»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-021.",translated
+flinkiso.help.mgmt_review_status,flinkiso.help,help text,,"Βοήθεια για «Κατάσταση ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «حالة المراجعة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.ca_reference,flinkiso.help,help text,,"Βοήθεια για «Αναφορά διορθωτικής ενέργειας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 100). Κανόνες επικύρωσης: VR-001, VR-002, VR-009, VR-022.","مساعدة «مرجع الإجراء التصحيحي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 100). قواعد التحقق: VR-001, VR-002, VR-009, VR-022.",translated
+flinkiso.help.ca_problem_description,flinkiso.help,help text,,"Βοήθεια για «Περιγραφή προβλήματος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «وصف المشكلة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ca_root_cause,flinkiso.help,help text,,"Βοήθεια για «Βασική αιτία»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-013, VR-002.","مساعدة «السبب الجذري»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-013, VR-002.",translated
+flinkiso.help.ca_immediate_action,flinkiso.help,help text,,Βοήθεια για «Άμεση ενέργεια»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «الإجراء الفوري»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.ca_corrective_action,flinkiso.help,help text,,"Βοήθεια για «Διορθωτική ενέργεια»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «الإجراء التصحيحي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.ca_effectiveness_check,flinkiso.help,help text,,Βοήθεια για «Έλεγχος αποτελεσματικότητας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «فحص الفعالية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.env_aspect_name,flinkiso.help,help text,,"Βοήθεια για «Όνομα πτυχής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «اسم الجانب»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.env_aspect_activity,flinkiso.help,help text,,"Βοήθεια για «Δραστηριότητα ή προϊόν»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «النشاط أو المنتج»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.env_aspect_aspect_type,flinkiso.help,help text,,"Βοήθεια για «Τύπος πτυχής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «نوع الجانب»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.env_aspect_impact_description,flinkiso.help,help text,,"Βοήθεια για «Περιβαλλοντική επίπτωση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «الأثر البيئي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.env_aspect_impact_severity,flinkiso.help,help text,,"Βοήθεια για «Σοβαρότητα επίπτωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «شدة الأثر»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.env_aspect_condition,flinkiso.help,help text,,Βοήθεια για «Συνθήκη λειτουργίας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-005.,مساعدة «ظرف التشغيل»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-005.,translated
+flinkiso.help.env_aspect_frequency,flinkiso.help,help text,,Βοήθεια για «Συχνότητα»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-005.,مساعدة «التكرار»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-005.,translated
+flinkiso.help.env_aspect_significance_score,flinkiso.help,help text,,"Βοήθεια για «Βαθμός σημαντικότητας»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ακέραιος αριθμός. Κανόνες επικύρωσης: VR-006, VR-016.","مساعدة «درجة الأهمية»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: عدد صحيح. قواعد التحقق: VR-006, VR-016.",translated
+flinkiso.help.env_aspect_significant,flinkiso.help,help text,,Βοήθεια για «Σημαντική πτυχή»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ναι/Όχι. Κανόνες επικύρωσης: VR-013.,مساعدة «جانب مهم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نعم/لا. قواعد التحقق: VR-013.,translated
+flinkiso.help.env_aspect_legal_requirement,flinkiso.help,help text,,Βοήθεια για «Νομική απαίτηση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «المتطلب القانوني»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.env_aspect_control_measure,flinkiso.help,help text,,Βοήθεια για «Μέτρο ελέγχου»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «إجراء التحكم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.env_aspect_operational_control,flinkiso.help,help text,,Βοήθεια για «Λειτουργικός έλεγχος»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «التحكم التشغيلي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.env_aspect_monitoring_method,flinkiso.help,help text,,Βοήθεια για «Μέθοδος παρακολούθησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-002.,مساعدة «طريقة المراقبة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-002.,translated
+flinkiso.help.env_aspect_emergency_plan_ref,flinkiso.help,help text,,Βοήθεια για «Αναφορά σχεδίου έκτακτης ανάγκης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-002.,مساعدة «مرجع خطة الطوارئ»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-002.,translated
+flinkiso.help.compenv_requirement_source,flinkiso.help,help text,,"Βοήθεια για «Πηγή απαίτησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «مصدر المتطلب»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.compenv_legal_reference,flinkiso.help,help text,,"Βοήθεια για «Νομική αναφορά»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο (έως 255). Κανόνες επικύρωσης: VR-001, VR-002.","مساعدة «المرجع القانوني»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص (حتى 255). قواعد التحقق: VR-001, VR-002.",translated
+flinkiso.help.compenv_compliance_status,flinkiso.help,help text,,"Βοήθεια για «Κατάσταση συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.","مساعدة «حالة الامتثال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.",translated
+flinkiso.help.compenv_evaluation_date,flinkiso.help,help text,,"Βοήθεια για «Ημερομηνία αξιολόγησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-001, VR-004, VR-015.","مساعدة «تاريخ التقييم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-001, VR-004, VR-015.",translated
+flinkiso.help.compenv_evaluator,flinkiso.help,help text,,"Βοήθεια για «Αξιολογητής»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026.","مساعدة «المقيم»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026.",translated
+flinkiso.help.compenv_evidence_attachment,flinkiso.help,help text,,Βοήθεια για «Αποδεικτικά συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Συνημμένο. Κανόνες επικύρωσης: VR-010.,مساعدة «أدلة الامتثال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مرفق. قواعد التحقق: VR-010.,translated
+flinkiso.help.compenv_noncompliance_action,flinkiso.help,help text,,"Βοήθεια για «Ενέργεια μη συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-013, VR-002.","مساعدة «إجراء عدم الامتثال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-013, VR-002.",translated
+flinkiso.help.compenv_next_review_date,flinkiso.help,help text,,"Βοήθεια για «Επόμενη ημερομηνία ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-021.","مساعدة «تاريخ المراجعة التالي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-021.",translated
+flinkiso.validation.required,flinkiso.validation,validation message,Value must be present.,Το πεδίο είναι υποχρεωτικό.,هذا الحقل مطلوب.,translated
+flinkiso.validation.max_length,flinkiso.validation,validation message,Text must not exceed the declared limit.,Το μήκος υπερβαίνει το μέγιστο επιτρεπτό.,يتجاوز الطول الحد الأقصى المسموح.,translated
+flinkiso.validation.numeric_range,flinkiso.validation,validation message,Numeric value must be within the configured min/max.,Η τιμή είναι εκτός του επιτρεπτού εύρους.,القيمة خارج النطاق المسموح.,translated
+flinkiso.validation.date_valid,flinkiso.validation,validation message,Value must be a valid date or datetime in the declared format.,Μη έγκυρη ημερομηνία.,تاريخ غير صالح.,translated
+flinkiso.validation.valid_lookup,flinkiso.validation,validation message,Value must exist in the linked lookup set and be active.,Μη έγκυρη τιμή λίστας.,قيمة قائمة غير صالحة.,translated
+flinkiso.validation.integer,flinkiso.validation,validation message,Value must be a whole number.,Απαιτείται ακέραιος αριθμός.,مطلوب عدد صحيح.,translated
+flinkiso.validation.decimal_precision,flinkiso.validation,validation message,Decimal places must not exceed the configured limit.,Υπερβολικά δεκαδικά ψηφία.,عدد كبير جدًا من المنازل العشرية.,translated
+flinkiso.validation.email,flinkiso.validation,validation message,Value must be a valid email address.,Μη έγκυρη διεύθυνση email.,عنوان بريد إلكتروني غير صالح.,translated
+flinkiso.validation.key_format,flinkiso.validation,validation message,"Technical key must use letters, digits, dot, dash and underscore.",Μη έγκυρη μορφή τεχνικού κλειδιού.,تنسيق مفتاح تقني غير صالح.,translated
+flinkiso.validation.attachment,flinkiso.validation,validation message,"File type, size and count must match the field policy.",Μη έγκυρο συνημμένο (τύπος/μέγεθος/πλήθος).,مرفق غير صالح (النوع/الحجم/العدد).,translated
+flinkiso.validation.min_max,flinkiso.validation,validation message,Text or list length must be within limits.,,,reserved
+flinkiso.validation.dependency,flinkiso.validation,validation message,Value controls visibility or requirement of another field.,Παραβίαση εξάρτησης πεδίου.,انتهاك تبعية الحقل.,translated
+flinkiso.validation.conditional_required,flinkiso.validation,validation message,Required only when the condition expression is true.,Το πεδίο είναι υποχρεωτικό υπό συνθήκη.,الحقل مطلوب شرطيًا.,translated
+flinkiso.validation.max_length_255,flinkiso.validation,validation message,Retired: use VR-002 with limit 255.,,,retired
+flinkiso.validation.date_not_future,flinkiso.validation,validation message,Date must not be later than today.,Η ημερομηνία δεν μπορεί να είναι μελλοντική.,لا يمكن أن يكون التاريخ في المستقبل.,translated
+flinkiso.validation.score_range,flinkiso.validation,validation message,Score must be within the configured scale.,Η βαθμολογία είναι εκτός κλίμακας.,الدرجة خارج النطاق.,translated
+flinkiso.validation.percentage,flinkiso.validation,validation message,Value must be between 0 and 100.,,,reserved
+flinkiso.validation.iso_date,flinkiso.validation,validation message,Import/export boundary date in YYYY-MM-DD.,Η ημερομηνία πρέπει να είναι σε μορφή ISO.,يجب أن يكون التاريخ بصيغة ISO.,translated
+flinkiso.validation.currency,flinkiso.validation,validation message,Value must be a valid monetary amount.,,,reserved
+flinkiso.validation.role_scoped_user,flinkiso.validation,validation message,Referenced user must hold an allowed role.,Ο χρήστης δεν έχει επιτρεπόμενο ρόλο.,المستخدم لا يملك دورًا مسموحًا.,translated
+flinkiso.validation.date_order,flinkiso.validation,validation message,Date must be on or after a named reference date.,Η ημερομηνία πρέπει να είναι ίση ή μεταγενέστερη της ημερομηνίας αναφοράς.,يجب أن يكون التاريخ مساويًا أو لاحقًا للتاريخ المرجعي.,translated
+flinkiso.validation.unique_in_scope,flinkiso.validation,validation message,Value must be unique within its declared scope.,Η τιμή υπάρχει ήδη στο πεδίο εφαρμογής.,القيمة موجودة بالفعل في النطاق.,translated
+flinkiso.validation.json_schema,flinkiso.validation,validation message,JSON must match the declared schema.,Το JSON δεν συμμορφώνεται με το σχήμα.,JSON لا يطابق المخطط.,translated
+flinkiso.validation.phone,flinkiso.validation,validation message,Value must be a valid phone number.,,,reserved
+flinkiso.validation.url,flinkiso.validation,validation message,Value must be a valid URL.,,,reserved
+flinkiso.validation.valid_relation,flinkiso.validation,validation message,"Referenced user, department or process must exist and be active.",Η σχετιζόμενη εγγραφή δεν υπάρχει ή δεν είναι ενεργή.,السجل المرتبط غير موجود أو غير نشط.,translated
+flinkiso.validation.different_user,flinkiso.validation,validation message,Value must differ from the referenced user field; override is Admin-only with a reason.,Η τιμή πρέπει να διαφέρει από το πεδίο αναφοράς.,يجب أن تختلف القيمة عن الحقل المرجعي.,translated
+flinkiso.reports.rpt_compliance_01.title,flinkiso.reports,report title,Compliance Status Report,Έκθεση κατάστασης συμμόρφωσης,تقرير حالة الامتثال,translated
+flinkiso.reports.rpt_legal_01.title,flinkiso.reports,report title,Legal and Compliance Obligations Register,Μητρώο νομικών υποχρεώσεων και συμμόρφωσης,سجل الالتزامات القانونية والامتثال,translated
+flinkiso.reports.rpt_doc_register.title,flinkiso.reports,report title,Controlled Document Register,Μητρώο ελεγχόμενων εγγράφων,سجل المستندات الخاضعة للرقابة,translated
+flinkiso.reports.rpt_risk_01.title,flinkiso.reports,report title,Risk and Opportunity Register,Μητρώο κινδύνων και ευκαιριών,سجل المخاطر والفرص,translated
+flinkiso.reports.rpt_nc_01.title,flinkiso.reports,report title,Nonconformity Log,Μητρώο μη συμμορφώσεων,سجل حالات عدم المطابقة,translated
+flinkiso.reports.rpt_audit_01.title,flinkiso.reports,report title,Internal Audit Findings Summary,Σύνοψη ευρημάτων εσωτερικού ελέγχου,ملخص نتائج التدقيق الداخلي,translated
+flinkiso.reports.rpt_capa_01.title,flinkiso.reports,report title,Corrective Action Tracker,Παρακολούθηση διορθωτικών ενεργειών,متتبع الإجراءات التصحيحية,translated
+flinkiso.reports.rpt_aspect_01.title,flinkiso.reports,report title,Environmental Aspects Register,Μητρώο περιβαλλοντικών πτυχών,سجل الجوانب البيئية,translated
+flinkiso.pdf.pdf_doc_register.header,flinkiso.pdf,PDF header,Controlled Document Register PDF,PDF Μητρώου ελεγχόμενων εγγράφων,PDF سجل المستندات الخاضعة للرقابة,translated
+flinkiso.pdf.pdf_risk_register.header,flinkiso.pdf,PDF header,Risk and Opportunity Register PDF,PDF Μητρώου κινδύνων και ευκαιριών,PDF سجل المخاطر والفرص,translated
+flinkiso.pdf.pdf_nc_report.header,flinkiso.pdf,PDF header,Nonconformity Log PDF,PDF Μητρώου μη συμμορφώσεων,PDF سجل حالات عدم المطابقة,translated
+flinkiso.pdf.pdf_audit_report.header,flinkiso.pdf,PDF header,Internal Audit Findings Summary PDF,PDF Σύνοψης ευρημάτων εσωτερικού ελέγχου,PDF ملخص نتائج التدقيق الداخلي,translated
+flinkiso.pdf.pdf_capa_report.header,flinkiso.pdf,PDF header,Corrective Action Tracker PDF,PDF Παρακολούθησης διορθωτικών ενεργειών,PDF متتبع الإجراءات التصحيحية,translated
+flinkiso.pdf.pdf_aspect_register.header,flinkiso.pdf,PDF header,Environmental Aspects Register PDF,PDF Μητρώου περιβαλλοντικών πτυχών,PDF سجل الجوانب البيئية,translated
+flinkiso.pdf.pdf_compliance_report.header,flinkiso.pdf,PDF header,Compliance and Legal Register PDF,PDF Έκθεσης συμμόρφωσης και νομικού μητρώου,PDF الامتثال والسجل القانوني,translated
+flinkiso.lookups.LKP_STATUS.draft,flinkiso.lookups,lookup label,draft,Πρόχειρο,مسودة,translated
+flinkiso.lookups.LKP_STATUS.submitted,flinkiso.lookups,lookup label,submitted,Υποβλήθηκε,مُقدَّم,translated
+flinkiso.lookups.LKP_STATUS.reviewed,flinkiso.lookups,lookup label,reviewed,Ανασκοπήθηκε,تمت المراجعة,translated
+flinkiso.lookups.LKP_STATUS.approved,flinkiso.lookups,lookup label,approved,Εγκρίθηκε,تمت الموافقة,translated
+flinkiso.lookups.LKP_STATUS.published,flinkiso.lookups,lookup label,published,Δημοσιεύθηκε,منشور,translated
+flinkiso.lookups.LKP_STATUS.archived,flinkiso.lookups,lookup label,archived,Αρχειοθετήθηκε,مؤرشف,translated
+flinkiso.lookups.LKP_STATUS.returned,flinkiso.lookups,lookup label,returned,Επιστράφηκε,أُعيد,translated
+flinkiso.lookups.LKP_DOC_STATUS.draft,flinkiso.lookups,lookup label,draft,,,retired
+flinkiso.lookups.LKP_DOC_STATUS.in_review,flinkiso.lookups,lookup label,in_review,,,retired
+flinkiso.lookups.LKP_DOC_STATUS.approved,flinkiso.lookups,lookup label,approved,,,retired
+flinkiso.lookups.LKP_DOC_STATUS.published,flinkiso.lookups,lookup label,published,,,retired
+flinkiso.lookups.LKP_DOC_STATUS.obsolete,flinkiso.lookups,lookup label,obsolete,,,retired
+flinkiso.lookups.LKP_DOC_TYPE.policy,flinkiso.lookups,lookup label,policy,Πολιτική,سياسة,translated
+flinkiso.lookups.LKP_DOC_TYPE.procedure,flinkiso.lookups,lookup label,procedure,Διαδικασία,إجراء,translated
+flinkiso.lookups.LKP_DOC_TYPE.work_instruction,flinkiso.lookups,lookup label,work_instruction,Οδηγία εργασίας,تعليمات العمل,translated
+flinkiso.lookups.LKP_DOC_TYPE.form,flinkiso.lookups,lookup label,form,Έντυπο,نموذج,translated
+flinkiso.lookups.LKP_DOC_TYPE.record,flinkiso.lookups,lookup label,record,Αρχείο,سجل,translated
+flinkiso.lookups.LKP_APPROVAL_STATE.pending,flinkiso.lookups,lookup label,pending,Εκκρεμεί,قيد الانتظار,translated
+flinkiso.lookups.LKP_APPROVAL_STATE.approved,flinkiso.lookups,lookup label,approved,Εγκρίθηκε,تمت الموافقة,translated
+flinkiso.lookups.LKP_APPROVAL_STATE.rejected,flinkiso.lookups,lookup label,rejected,Απορρίφθηκε,مرفوض,translated
+flinkiso.lookups.LKP_CONFIDENTIALITY.public,flinkiso.lookups,lookup label,public,Δημόσιο,عام,translated
+flinkiso.lookups.LKP_CONFIDENTIALITY.internal,flinkiso.lookups,lookup label,internal,Εσωτερικό,داخلي,translated
+flinkiso.lookups.LKP_CONFIDENTIALITY.confidential,flinkiso.lookups,lookup label,confidential,Εμπιστευτικό,سري,translated
+flinkiso.lookups.LKP_CONFIDENTIALITY.restricted,flinkiso.lookups,lookup label,restricted,Περιορισμένο,مقيد,translated
+flinkiso.lookups.LKP_RESOURCE_TYPE.people,flinkiso.lookups,lookup label,people,Άνθρωποι,الأشخاص,translated
+flinkiso.lookups.LKP_RESOURCE_TYPE.infrastructure,flinkiso.lookups,lookup label,infrastructure,Υποδομή,البنية التحتية,translated
+flinkiso.lookups.LKP_RESOURCE_TYPE.equipment,flinkiso.lookups,lookup label,equipment,Εξοπλισμός,المعدات,translated
+flinkiso.lookups.LKP_RESOURCE_TYPE.environment,flinkiso.lookups,lookup label,environment,Περιβάλλον,البيئة,translated
+flinkiso.lookups.LKP_CALIBRATION_RESULT.pass,flinkiso.lookups,lookup label,pass,Επιτυχία,نجاح,translated
+flinkiso.lookups.LKP_CALIBRATION_RESULT.fail,flinkiso.lookups,lookup label,fail,Αποτυχία,فشل,translated
+flinkiso.lookups.LKP_CALIBRATION_RESULT.adjusted,flinkiso.lookups,lookup label,adjusted,Προσαρμόστηκε,تم التعديل,translated
+flinkiso.lookups.LKP_CALIBRATION_RESULT.limited_use,flinkiso.lookups,lookup label,limited_use,Περιορισμένη χρήση,استخدام محدود,translated
+flinkiso.lookups.LKP_SUPPLIER_TYPE.material,flinkiso.lookups,lookup label,material,Υλικό,مواد,translated
+flinkiso.lookups.LKP_SUPPLIER_TYPE.service,flinkiso.lookups,lookup label,service,Υπηρεσία,خدمة,translated
+flinkiso.lookups.LKP_SUPPLIER_TYPE.outsourced_process,flinkiso.lookups,lookup label,outsourced_process,Εξωτερική διεργασία,عملية مُسنَدة,translated
+flinkiso.lookups.LKP_SUPPLIER_TYPE.contractor,flinkiso.lookups,lookup label,contractor,Εργολάβος,مقاول,translated
+flinkiso.lookups.LKP_NC_SOURCE.internal_audit,flinkiso.lookups,lookup label,internal_audit,Εσωτερικός έλεγχος,تدقيق داخلي,translated
+flinkiso.lookups.LKP_NC_SOURCE.customer,flinkiso.lookups,lookup label,customer,Πελάτης,العميل,translated
+flinkiso.lookups.LKP_NC_SOURCE.process,flinkiso.lookups,lookup label,process,Διεργασία,العملية,translated
+flinkiso.lookups.LKP_NC_SOURCE.supplier,flinkiso.lookups,lookup label,supplier,Προμηθευτής,المورد,translated
+flinkiso.lookups.LKP_NC_DISPOSITION.corrected,flinkiso.lookups,lookup label,corrected,Διορθώθηκε,تم التصحيح,translated
+flinkiso.lookups.LKP_NC_DISPOSITION.segregated,flinkiso.lookups,lookup label,segregated,Διαχωρίστηκε,تم الفصل,translated
+flinkiso.lookups.LKP_NC_DISPOSITION.returned,flinkiso.lookups,lookup label,returned,Επιστράφηκε,أُعيد,translated
+flinkiso.lookups.LKP_NC_DISPOSITION.concession,flinkiso.lookups,lookup label,concession,Παραχώρηση,تنازل,translated
+flinkiso.lookups.LKP_NC_DISPOSITION.scrapped,flinkiso.lookups,lookup label,scrapped,Απορρίφθηκε ως άχρηστο,تم التخلص منه,translated
+flinkiso.lookups.LKP_TREND.improving,flinkiso.lookups,lookup label,improving,Βελτιώνεται,تحسّن,translated
+flinkiso.lookups.LKP_TREND.stable,flinkiso.lookups,lookup label,stable,Σταθερή,مستقر,translated
+flinkiso.lookups.LKP_TREND.declining,flinkiso.lookups,lookup label,declining,Επιδεινώνεται,تراجع,translated
+flinkiso.lookups.LKP_FINDING_TYPE.conformity,flinkiso.lookups,lookup label,conformity,Συμμόρφωση,مطابقة,translated
+flinkiso.lookups.LKP_FINDING_TYPE.minor_nc,flinkiso.lookups,lookup label,minor_nc,Ελάσσουσα μη συμμόρφωση,عدم مطابقة بسيطة,translated
+flinkiso.lookups.LKP_FINDING_TYPE.major_nc,flinkiso.lookups,lookup label,major_nc,Μείζων μη συμμόρφωση,عدم مطابقة كبيرة,translated
+flinkiso.lookups.LKP_FINDING_TYPE.ofi,flinkiso.lookups,lookup label,ofi,Ευκαιρία βελτίωσης,فرصة للتحسين,translated
+flinkiso.lookups.LKP_REVIEW_STATUS.planned,flinkiso.lookups,lookup label,planned,Σχεδιασμένη,مخطط,translated
+flinkiso.lookups.LKP_REVIEW_STATUS.in_progress,flinkiso.lookups,lookup label,in_progress,Σε εξέλιξη,قيد التنفيذ,translated
+flinkiso.lookups.LKP_REVIEW_STATUS.completed,flinkiso.lookups,lookup label,completed,Ολοκληρώθηκε,مكتمل,translated
+flinkiso.lookups.LKP_REVIEW_STATUS.deferred,flinkiso.lookups,lookup label,deferred,Αναβλήθηκε,مؤجل,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.air,flinkiso.lookups,lookup label,air,Αέρας,الهواء,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.water,flinkiso.lookups,lookup label,water,Νερό,الماء,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.waste,flinkiso.lookups,lookup label,waste,Απόβλητα,النفايات,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.energy,flinkiso.lookups,lookup label,energy,Ενέργεια,الطاقة,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.noise,flinkiso.lookups,lookup label,noise,Θόρυβος,الضوضاء,translated
+flinkiso.lookups.LKP_ASPECT_TYPE.land,flinkiso.lookups,lookup label,land,Έδαφος,الأرض,translated
+flinkiso.lookups.LKP_IMPACT_SEVERITY.low,flinkiso.lookups,lookup label,low,Χαμηλό,منخفض,translated
+flinkiso.lookups.LKP_IMPACT_SEVERITY.medium,flinkiso.lookups,lookup label,medium,Μεσαίο,متوسط,translated
+flinkiso.lookups.LKP_IMPACT_SEVERITY.high,flinkiso.lookups,lookup label,high,Υψηλό,مرتفع,translated
+flinkiso.lookups.LKP_IMPACT_SEVERITY.critical,flinkiso.lookups,lookup label,critical,Κρίσιμο,حرج,translated
+flinkiso.lookups.LKP_ENV_CONDITION.normal,flinkiso.lookups,lookup label,normal,Κανονική,طبيعي,translated
+flinkiso.lookups.LKP_ENV_CONDITION.abnormal,flinkiso.lookups,lookup label,abnormal,Μη κανονική,غير طبيعي,translated
+flinkiso.lookups.LKP_ENV_CONDITION.emergency,flinkiso.lookups,lookup label,emergency,Έκτακτη ανάγκη,طارئ,translated
+flinkiso.lookups.LKP_FREQUENCY.continuous,flinkiso.lookups,lookup label,continuous,Συνεχής,مستمر,translated
+flinkiso.lookups.LKP_FREQUENCY.daily,flinkiso.lookups,lookup label,daily,Ημερησίως,يومي,translated
+flinkiso.lookups.LKP_FREQUENCY.weekly,flinkiso.lookups,lookup label,weekly,Εβδομαδιαίως,أسبوعي,translated
+flinkiso.lookups.LKP_FREQUENCY.monthly,flinkiso.lookups,lookup label,monthly,Μηνιαίως,شهري,translated
+flinkiso.lookups.LKP_FREQUENCY.quarterly,flinkiso.lookups,lookup label,quarterly,Τριμηνιαίως,ربع سنوي,translated
+flinkiso.lookups.LKP_FREQUENCY.yearly,flinkiso.lookups,lookup label,yearly,Ετησίως,سنوي,translated
+flinkiso.lookups.LKP_COMPLIANCE_STATUS.compliant,flinkiso.lookups,lookup label,compliant,Συμμορφώνεται,ممتثل,translated
+flinkiso.lookups.LKP_COMPLIANCE_STATUS.partially_compliant,flinkiso.lookups,lookup label,partially_compliant,Μερικώς συμμορφώνεται,ممتثل جزئيًا,translated
+flinkiso.lookups.LKP_COMPLIANCE_STATUS.non_compliant,flinkiso.lookups,lookup label,non_compliant,Δεν συμμορφώνεται,غير ممتثل,translated
+flinkiso.lookups.LKP_COMPLIANCE_STATUS.not_assessed,flinkiso.lookups,lookup label,not_assessed,Δεν αξιολογήθηκε,لم يتم التقييم,translated
+flinkiso.lookups.LKP_RISK_LEVEL.low,flinkiso.lookups,lookup label,low,Χαμηλό,منخفض,translated
+flinkiso.lookups.LKP_RISK_LEVEL.medium,flinkiso.lookups,lookup label,medium,Μεσαίο,متوسط,translated
+flinkiso.lookups.LKP_RISK_LEVEL.high,flinkiso.lookups,lookup label,high,Υψηλό,مرتفع,translated
+flinkiso.lookups.LKP_RISK_LEVEL.critical,flinkiso.lookups,lookup label,critical,Κρίσιμο,حرج,translated
+flinkiso.catalog.title,flinkiso.catalog,catalog screen,Catalog administration,Κατάλογος ISO,كتالوج ISO,translated
+flinkiso.catalog.standards.title,flinkiso.catalog,catalog screen,Standards,Πρότυπα,المعايير,translated
+flinkiso.catalog.standards.add,flinkiso.catalog,catalog screen,Add standard,Προσθήκη προτύπου,إضافة معيار,translated
+flinkiso.catalog.standards.edit,flinkiso.catalog,catalog screen,Edit standard,Επεξεργασία προτύπου,تعديل معيار,translated
+flinkiso.catalog.editions.title,flinkiso.catalog,catalog screen,Editions,Εκδόσεις,الإصدارات,translated
+flinkiso.catalog.clauses.title,flinkiso.catalog,catalog screen,Clauses,Ρήτρες,البنود,translated
+flinkiso.catalog.modules.title,flinkiso.catalog,catalog screen,Modules,Ενότητες,الوحدات,translated
+flinkiso.catalog.field_groups.title,flinkiso.catalog,catalog screen,Field groups,Ομάδες πεδίων,مجموعات الحقول,translated
+flinkiso.catalog.fields.title,flinkiso.catalog,catalog screen,Fields,Πεδία,الحقول,translated
+flinkiso.catalog.lookups.title,flinkiso.catalog,catalog screen,Lookup sets,Λίστες τιμών,القوائم المرجعية,translated
+flinkiso.catalog.validation_rules.title,flinkiso.catalog,catalog screen,Validation rules,Κανόνες επικύρωσης,قواعد التحقق,translated
+flinkiso.catalog.import,flinkiso.catalog,catalog screen,Import catalog,Εισαγωγή,استيراد,translated
+flinkiso.catalog.export,flinkiso.catalog,catalog screen,Export catalog,Εξαγωγή,تصدير,translated
+flinkiso.catalog.publish,flinkiso.catalog,catalog screen,Publish catalog version,Δημοσίευση,نشر,translated
+flinkiso.catalog.retire,flinkiso.catalog,catalog screen,Retire catalog version,Απόσυρση,إيقاف,translated
+flinkiso.catalog.empty,flinkiso.catalog,catalog screen,No catalog records found.,Δεν υπάρχουν δεδομένα,لا توجد بيانات,translated
+flinkiso.catalog.search,flinkiso.catalog,catalog screen,Search catalog,Αναζήτηση,بحث,translated
+flinkiso.catalog.filter,flinkiso.catalog,catalog screen,Filter catalog,Φίλτρο,تصفية,translated
+flinkiso.catalog.actions,flinkiso.catalog,catalog screen,Actions,Ενέργειες,إجراءات,translated
+flinkiso.catalog.save,flinkiso.catalog,catalog screen,Save,Αποθήκευση,حفظ,translated
+flinkiso.catalog.cancel,flinkiso.catalog,catalog screen,Cancel,Ακύρωση,إلغاء,translated
+flinkiso.catalog.confirm,flinkiso.catalog,catalog screen,Confirm,Επιβεβαίωση,تأكيد,translated
+flinkiso.catalog.errors.duplicate_key,flinkiso.catalog,catalog screen,Duplicate technical key,Διπλό κλειδί.,مفتاح مكرر.,translated
+flinkiso.catalog.errors.invalid_definition,flinkiso.catalog,catalog screen,Invalid catalog definition,Μη έγκυρος ορισμός.,تعريف غير صالح.,translated
+flinkiso.catalog.errors.version_conflict,flinkiso.catalog,catalog screen,Catalog version conflict,Σύγκρουση έκδοσης.,تعارض في الإصدار.,translated
+flinkiso.catalog.errors.permission_denied,flinkiso.catalog,catalog screen,You do not have permission to perform this catalog action.,Δεν επιτρέπεται η πρόσβαση.,تم رفض الإذن.,translated
+iso_content.reimport_preserving,iso_content.reimport_preserving,,Re-import Defaults (Preserve Customizations),Επανεισαγωγή προεπιλογών (διατήρηση προσαρμογών),,existing
+iso_content.replace_customized,iso_content.replace_customized,,Replace Customized Library Content,Αντικατάσταση προσαρμοσμένου περιεχομένου βιβλιοθήκης,,existing
+iso_content.replace_reason,iso_content.replace_reason,,Required reason for replacing customer content,Απαιτούμενος λόγος αντικατάστασης περιεχομένου πελάτη,,existing
+iso_content.replace_confirm,iso_content.replace_confirm,,This will replace customized library records that conflict with shipped defaults. Overlay customizations remain preserved. Confirm you have explicit authorization to replace library content.,Αυτό θα αντικαταστήσει προσαρμοσμένες εγγραφές της βιβλιοθήκης που συγκρούονται με τις προεπιλογές. Οι προσαρμογές επικάλυψης διατηρούνται. Επιβεβαιώστε ότι έχετε ρητή εξουσιοδότηση για αντικατάσταση περιεχομένου βιβλιοθήκης.,,existing
+iso_content.reimported_replaced,iso_content.reimported_replaced,,Defaults imported. Conflicting customized library records were replaced as explicitly authorized; overlay customizations were preserved.,Οι προεπιλογές εισήχθησαν. Οι συγκρουόμενες προσαρμοσμένες εγγραφές βιβλιοθήκης αντικαταστάθηκαν με ρητή εξουσιοδότηση· οι προσαρμογές επικάλυψης διατηρήθηκαν.,,existing
+iso_content.changed_fields,iso_content.changed_fields,,changed fields,πεδία που άλλαξαν,,existing
+iso_content.overlay_customizations,iso_content.overlay_customizations,,Overlay sync,Συγχρονισμός επικάλυψης,,existing
+iso_content.conflicts,iso_content.conflicts,,conflicts,συγκρούσεις,,existing
+iso_content.missing_default_links,iso_content.missing_default_links,,missing default links to add,λείπουσες προεπιλεγμένες συνδέσεις προς προσθήκη,,existing
+iso_content.links_added,iso_content.links_added,,links added,συνδέσεις που προστέθηκαν,,existing
+iso_content.rolled_back_with_conflicts,iso_content.rolled_back_with_conflicts,,Import rollback completed with :count conflict(s). Later changes were preserved.,Η αναίρεση εισαγωγής ολοκληρώθηκε με :count σύγκρουση(-εις). Οι μεταγενέστερες αλλαγές διατηρήθηκαν.,,existing
+iso_content.rollback_conflicts,iso_content.rollback_conflicts,,Rollback items preserved because they changed after the import:,Στοιχεία αναίρεσης που διατηρήθηκαν επειδή άλλαξαν μετά την εισαγωγή:,,existing

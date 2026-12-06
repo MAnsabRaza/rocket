@@ -25,11 +25,12 @@ class ThemedPdfService
     public function isRtl(?string $locale = null): bool
     {
         $locale = mb_strtoupper($locale ?: app()->getLocale());
-        $rtl = ['AR'];
+        // Arabic and Urdu are always RTL for FlinkISO PDFs; platform settings may add languages.
+        $rtl = ['AR', 'UR'];
         try {
             $g = function_exists('getGeneralSettings') ? (array) getGeneralSettings() : [];
             if (!empty($g['rtl_languages']) && is_array($g['rtl_languages'])) {
-                $rtl = array_map('mb_strtoupper', $g['rtl_languages']);
+                $rtl = array_values(array_unique(array_merge(['AR', 'UR'], array_map('mb_strtoupper', $g['rtl_languages']))));
             }
         } catch (\Throwable $e) {
             // keep the default

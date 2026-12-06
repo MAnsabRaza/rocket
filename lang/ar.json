@@ -1,0 +1,22 @@
+{
+    "flinkiso.reports.rpt_compliance_01.title": "تقرير حالة الامتثال",
+    "flinkiso.reports.rpt_legal_01.title": "سجل الالتزامات القانونية والامتثال",
+    "flinkiso.reports.rpt_doc_register.title": "سجل المستندات الخاضعة للرقابة",
+    "flinkiso.reports.rpt_risk_01.title": "سجل المخاطر والفرص",
+    "flinkiso.reports.rpt_nc_01.title": "سجل حالات عدم المطابقة",
+    "flinkiso.reports.rpt_audit_01.title": "ملخص نتائج التدقيق الداخلي",
+    "flinkiso.reports.rpt_capa_01.title": "متتبع الإجراءات التصحيحية",
+    "flinkiso.reports.rpt_aspect_01.title": "سجل الجوانب البيئية",
+    "flinkiso.pdf.pdf_doc_register.header": "PDF سجل المستندات الخاضعة للرقابة",
+    "flinkiso.pdf.pdf_risk_register.header": "PDF سجل المخاطر والفرص",
+    "flinkiso.pdf.pdf_nc_report.header": "PDF سجل حالات عدم المطابقة",
+    "flinkiso.pdf.pdf_audit_report.header": "PDF ملخص نتائج التدقيق الداخلي",
+    "flinkiso.pdf.pdf_capa_report.header": "PDF متتبع الإجراءات التصحيحية",
+    "flinkiso.pdf.pdf_aspect_register.header": "PDF سجل الجوانب البيئية",
+    "flinkiso.pdf.pdf_compliance_report.header": "PDF الامتثال والسجل القانوني",
+    "flinkiso.reports.generated_at": "تم الإنشاء في",
+    "flinkiso.reports.generated_by": "تم الإنشاء بواسطة",
+    "flinkiso.reports.confidential": "سري",
+    "flinkiso_catalog.no_rows": "لا توجد إدخالات في الكتالوج.",
+    "flinkiso_catalog.navigation": "كتالوج ISO"
+}

@@ -49,6 +49,7 @@
             {{-- Users --}}
             @include('admin.includes.sidebar.users')
 @include('admin.includes.sidebar.iso_overlays')
+@include('admin.includes.sidebar.iso_catalog')
 
             {{-- Forum --}}
             @include('admin.includes.sidebar.forum')

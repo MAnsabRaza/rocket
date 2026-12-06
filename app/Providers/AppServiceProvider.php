@@ -28,7 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $this->app->singleton(\App\Services\IsoCatalog\CatalogCache::class);
+        $this->app->bind(\App\Repositories\FlinkISO\Contracts\LookupRepositoryInterface::class, \App\Repositories\FlinkISO\LookupRepository::class);
+        $this->app->bind(\App\Repositories\FlinkISO\Contracts\RecordValueRepositoryInterface::class, \App\Repositories\FlinkISO\RecordValueRepository::class);
+        $this->app->bind(\App\Repositories\FlinkISO\Contracts\FieldRepositoryInterface::class, \App\Repositories\FlinkISO\FieldRepository::class);
     }
 
     /**

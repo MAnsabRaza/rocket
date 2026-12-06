@@ -60,6 +60,8 @@ Route::group(['prefix' => 'captcha'], function () {
 Route::get('/r/{code}', [\App\Http\Controllers\RedirectController::class, '__invoke'])
     ->name('qr.redirect');
 
+require __DIR__ . '/flinkiso-admin.php';
+
 
 Route::group(['namespace' => 'Auth', 'middleware' => ['check_mobile_app', 'share', 'check_maintenance', 'check_restriction']], function () {
     Route::get('/login', 'LoginController@showLoginForm')->middleware(\App\Http\Middleware\CapturePnpContext::class);
