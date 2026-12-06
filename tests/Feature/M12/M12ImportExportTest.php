@@ -107,9 +107,19 @@ class M12ImportExportTest extends TestCase
         $result = app(CsvImportExportService::class)->import($path, $this->module->id, $this->edition->id, $this->admin);
         $this->assertSame(0, $result->success_count);
         $this->assertSame(1, $result->fail_count);
-        $this->assertStringContainsString('VR-028', $this->failureReport($result));
-        $this->assertStringContainsString('20', $this->failureReport($result));
-        $this->assertStringContainsString('critical', $this->failureReport($result));
+        $report = $this->failureReport($result);
+        // M13.2 modernization: rendered English + item index + field + expected + no raw key; not weakened.
+        $this->assertStringContainsString('VR-028', $report);
+        $this->assertStringContainsString('must equal the server calculation', $report);
+        $this->assertStringContainsString('20', $report);              // expected score
+        $this->assertStringContainsString('critical', $report);        // expected level
+        $this->assertStringContainsString('risk_score', $report);      // field name
+        $this->assertStringContainsString('IE4-BAD', $report);         // record/item key
+        $this->assertStringContainsString('2', $report);               // item index / row_number
+        $this->assertStringNotContainsString('flinkiso.validation.calculated_value', $report);
+        $this->assertStringNotContainsString('flinkiso.validation.', $report);
+        $this->assertDoesNotMatchRegularExpression('/:(field|max|min|format|lookup_set|target|depends_on|condition|today|timezone|scale|precision|scale_min|scale_max|allowed_mime|max_size_mb|max_files|allowed_roles|reference_field|reference_date|scope|schema_ref|schema_version|error|reason_min_length|expected|actual|rule_id)/', $report);
+        $this->assertDoesNotMatchRegularExpression('/flinkiso\.(validation|fields|help|lookups|pdf|catalog|reports)\.[A-Za-z0-9_.]+/', $report);
         $this->assertDatabaseMissing('iso_records', ['technical_key' => 'IE4-BAD']);
     }
 

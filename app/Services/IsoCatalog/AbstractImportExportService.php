@@ -321,17 +321,63 @@ abstract class AbstractImportExportService
 
     protected function ruleIdFromMessage(string $message): string
     {
+        // Backward compatibility: legacy raw keys still infer correctly.
+        $raw = [
+            'calculated_value' => 'VR-028', 'date_order' => 'VR-021', 'date_invalid' => 'VR-004', 'lookup_invalid' => 'VR-005',
+            'json_schema' => 'VR-023', 'json' => 'VR-023', 'relation' => 'VR-026', 'relation_invalid' => 'VR-026', 'valid_relation' => 'VR-026',
+            'conditional_required' => 'VR-013', 'required' => 'VR-001', 'max_length_255' => 'VR-014', 'max_length' => 'VR-002', 'attachment' => 'VR-010',
+            'numeric_range' => 'VR-003', 'unique' => 'VR-022', 'unique_in_scope' => 'VR-022', 'date_valid' => 'VR-004',
+            'valid_lookup' => 'VR-005', 'integer' => 'VR-006', 'decimal_precision' => 'VR-007', 'email' => 'VR-008', 'key_format' => 'VR-009',
+            'dependency' => 'VR-012', 'date_not_future' => 'VR-015', 'score_range' => 'VR-016',
+            'iso_date' => 'VR-018', 'role_scoped_user' => 'VR-020', 'different_user' => 'VR-027', 'valid_relation' => 'VR-026',
+            'min_max' => 'VR-011', 'percentage' => 'VR-017', 'currency' => 'VR-019', 'phone' => 'VR-024', 'url' => 'VR-025',
+        ];
+
+        // Explicit VR-ID always wins (e.g. rendered "Rule VR-028").
+        if (preg_match('/\bVR-(\d{3})\b/', $message, $m)) return 'VR-' . $m[1];
+
+        // Raw key passed anywhere (backward compatibility).
+        if (preg_match('/flinkiso\.validation\.([a-z0-9_]+)/', $message, $m)) {
+            $key = $m[1];
+            if (isset($raw[$key])) return $raw[$key];
+        }
+
+        foreach ($raw as $key => $ruleId) {
+            if ($key === 'required' && str_contains(mb_strtolower($message), 'required when')) continue;
+            if (str_contains($message, $key)) return $ruleId;
+        }
+
+        $lower = mb_strtolower($message);
+
+        // Rendered English + no-raw-key output from M13.2.
         return match (true) {
-            str_contains($message, 'calculated_value') => 'VR-028',
-            str_contains($message, 'date_order') => 'VR-021',
-            str_contains($message, 'date_invalid') => 'VR-004',
-            str_contains($message, 'lookup_invalid') => 'VR-005',
-            str_contains($message, 'json_schema') || str_contains($message, 'json') => 'VR-023',
-            str_contains($message, 'required') => 'VR-001',
-            str_contains($message, 'max_length') => 'VR-002',
-            str_contains($message, 'attachment') => 'VR-010',
-            str_contains($message, 'numeric_range') => 'VR-003',
-            str_contains($message, 'relation_invalid') => 'VR-026',
+            str_contains($lower, 'server calculation') || str_contains($lower, 'you supplied') || str_contains($lower, 'calculated_value') => 'VR-028',
+            str_contains($lower, 'must differ from') || str_contains($lower, 'separation of duties') || str_contains($lower, 'admin_iso_records_override') => 'VR-027',
+            str_contains($lower, 'does not exist or is inactive') || str_contains($lower, 'must exist and be active') => 'VR-026',
+            str_contains($lower, 'does not match schema') || str_contains($lower, 'json schema') => 'VR-023',
+            str_contains($lower, 'must be on or after') => 'VR-021',
+            str_contains($lower, 'must not be later than today') => 'VR-015',
+            str_contains($lower, 'must be a valid email address') => 'VR-008',
+            str_contains($lower, 'must be a valid phone number') => 'VR-024',
+            str_contains($lower, 'must be a valid url') => 'VR-025',
+            str_contains($lower, 'must be a valid monetary amount') => 'VR-019',
+            str_contains($lower, 'yyyy-mm-dd format at the import/export boundary') => 'VR-018',
+            str_contains($lower, 'must be a valid date') => 'VR-004',
+            str_contains($lower, 'not an active option') => 'VR-005',
+            str_contains($lower, 'must hold one of these roles') => 'VR-020',
+            str_contains($lower, 'already exists within') || str_contains($lower, 'must be unique') => 'VR-022',
+            str_contains($lower, 'controlled by') => 'VR-012',
+            str_contains($lower, 'file type must be one of') || str_contains($lower, 'maximum') && str_contains($lower, 'mb') => 'VR-010',
+            str_contains($lower, 'may only contain letters, digits, dot, dash and underscore') => 'VR-009',
+            str_contains($lower, 'decimal places') => 'VR-007',
+            str_contains($lower, 'must be a whole number') => 'VR-006',
+            str_contains($lower, 'score must be between') => 'VR-016',
+            str_contains($lower, 'must be between 0 and 100') => 'VR-017',
+            str_contains($lower, 'must be within') => 'VR-011',
+            str_contains($lower, 'must be between') => 'VR-003',
+            str_contains($lower, 'must not exceed') || str_contains($lower, 'max_length') => 'VR-002',
+            str_contains($lower, 'required when') => 'VR-013',
+            str_contains($lower, 'is required') => 'VR-001',
             default => 'VR',
         };
     }

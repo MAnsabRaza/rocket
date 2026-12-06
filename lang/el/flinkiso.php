@@ -1,7 +1,8 @@
 <?php
 
-return [
-'fields' => [
+return array (
+  'fields' => 
+  array (
     'common_due_date' => 'Ημερομηνία λήξης',
     'common_responsible_person' => 'Υπεύθυνο πρόσωπο',
     'common_status' => 'Κατάσταση',
@@ -143,8 +144,9 @@ return [
     'compenv_evidence_attachment' => 'Αποδεικτικά συμμόρφωσης',
     'compenv_noncompliance_action' => 'Ενέργεια μη συμμόρφωσης',
     'compenv_next_review_date' => 'Επόμενη ημερομηνία ανασκόπησης',
-],
-'help' => [
+  ),
+  'help' => 
+  array (
     'common_due_date' => 'Βοήθεια για «Ημερομηνία λήξης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-013, VR-004, VR-021.',
     'common_responsible_person' => 'Βοήθεια για «Υπεύθυνο πρόσωπο»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Χρήστης. Κανόνες επικύρωσης: VR-001, VR-026.',
     'common_status' => 'Βοήθεια για «Κατάσταση»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Λίστα επιλογών. Κανόνες επικύρωσης: VR-001, VR-005.',
@@ -286,223 +288,275 @@ return [
     'compenv_evidence_attachment' => 'Βοήθεια για «Αποδεικτικά συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Συνημμένο. Κανόνες επικύρωσης: VR-010.',
     'compenv_noncompliance_action' => 'Βοήθεια για «Ενέργεια μη συμμόρφωσης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Κείμενο. Κανόνες επικύρωσης: VR-013, VR-002.',
     'compenv_next_review_date' => 'Βοήθεια για «Επόμενη ημερομηνία ανασκόπησης»: καταχωρήστε την απαιτούμενη τιμή σύμφωνα με το πρότυπο ISO. Τύπος πεδίου: Ημερομηνία. Κανόνες επικύρωσης: VR-004, VR-021.',
-],
-'validation' => [
-    'required' => 'Το πεδίο είναι υποχρεωτικό.',
-    'max_length' => 'Το μήκος υπερβαίνει το μέγιστο επιτρεπτό.',
-    'numeric_range' => 'Η τιμή είναι εκτός του επιτρεπτού εύρους.',
-    'date_valid' => 'Μη έγκυρη ημερομηνία.',
-    'valid_lookup' => 'Μη έγκυρη τιμή λίστας.',
-    'integer' => 'Απαιτείται ακέραιος αριθμός.',
-    'decimal_precision' => 'Υπερβολικά δεκαδικά ψηφία.',
-    'email' => 'Μη έγκυρη διεύθυνση email.',
-    'key_format' => 'Μη έγκυρη μορφή τεχνικού κλειδιού.',
-    'attachment' => 'Μη έγκυρο συνημμένο (τύπος/μέγεθος/πλήθος).',
-    'dependency' => 'Παραβίαση εξάρτησης πεδίου.',
-    'conditional_required' => 'Το πεδίο είναι υποχρεωτικό υπό συνθήκη.',
-    'date_not_future' => 'Η ημερομηνία δεν μπορεί να είναι μελλοντική.',
-    'score_range' => 'Η βαθμολογία είναι εκτός κλίμακας.',
-    'iso_date' => 'Η ημερομηνία πρέπει να είναι σε μορφή ISO.',
-    'role_scoped_user' => 'Ο χρήστης δεν έχει επιτρεπόμενο ρόλο.',
-    'date_order' => 'Η ημερομηνία πρέπει να είναι ίση ή μεταγενέστερη της ημερομηνίας αναφοράς.',
-    'unique_in_scope' => 'Η τιμή υπάρχει ήδη στο πεδίο εφαρμογής.',
-    'json_schema' => 'Το JSON δεν συμμορφώνεται με το σχήμα.',
-    'valid_relation' => 'Η σχετιζόμενη εγγραφή δεν υπάρχει ή δεν είναι ενεργή.',
-    'different_user' => 'Η τιμή πρέπει να διαφέρει από το πεδίο αναφοράς.',
-],
-'reports' => [
-    'rpt_compliance_01' => [
-        'title' => 'Έκθεση κατάστασης συμμόρφωσης',
-    ],
-    'rpt_legal_01' => [
-        'title' => 'Μητρώο νομικών υποχρεώσεων και συμμόρφωσης',
-    ],
-    'rpt_doc_register' => [
-        'title' => 'Μητρώο ελεγχόμενων εγγράφων',
-    ],
-    'rpt_risk_01' => [
-        'title' => 'Μητρώο κινδύνων και ευκαιριών',
-    ],
-    'rpt_nc_01' => [
-        'title' => 'Μητρώο μη συμμορφώσεων',
-    ],
-    'rpt_audit_01' => [
-        'title' => 'Σύνοψη ευρημάτων εσωτερικού ελέγχου',
-    ],
-    'rpt_capa_01' => [
-        'title' => 'Παρακολούθηση διορθωτικών ενεργειών',
-    ],
-    'rpt_aspect_01' => [
-        'title' => 'Μητρώο περιβαλλοντικών πτυχών',
-    ],
-],
-'pdf' => [
-    'pdf_doc_register' => [
-        'header' => 'PDF Μητρώου ελεγχόμενων εγγράφων',
-    ],
-    'pdf_risk_register' => [
-        'header' => 'PDF Μητρώου κινδύνων και ευκαιριών',
-    ],
-    'pdf_nc_report' => [
-        'header' => 'PDF Μητρώου μη συμμορφώσεων',
-    ],
-    'pdf_audit_report' => [
-        'header' => 'PDF Σύνοψης ευρημάτων εσωτερικού ελέγχου',
-    ],
-    'pdf_capa_report' => [
-        'header' => 'PDF Παρακολούθησης διορθωτικών ενεργειών',
-    ],
-    'pdf_aspect_register' => [
-        'header' => 'PDF Μητρώου περιβαλλοντικών πτυχών',
-    ],
-    'pdf_compliance_report' => [
-        'header' => 'PDF Έκθεσης συμμόρφωσης και νομικού μητρώου',
-    ],
-],
-'lookups' => [
-    'LKP_STATUS' => [
-        'draft' => 'Πρόχειρο',
-        'submitted' => 'Υποβλήθηκε',
-        'reviewed' => 'Ανασκοπήθηκε',
-        'approved' => 'Εγκρίθηκε',
-        'published' => 'Δημοσιεύθηκε',
-        'archived' => 'Αρχειοθετήθηκε',
-        'returned' => 'Επιστράφηκε',
-    ],
-    'LKP_DOC_TYPE' => [
-        'policy' => 'Πολιτική',
-        'procedure' => 'Διαδικασία',
-        'work_instruction' => 'Οδηγία εργασίας',
-        'form' => 'Έντυπο',
-        'record' => 'Αρχείο',
-    ],
-    'LKP_APPROVAL_STATE' => [
-        'pending' => 'Εκκρεμεί',
-        'approved' => 'Εγκρίθηκε',
-        'rejected' => 'Απορρίφθηκε',
-    ],
-    'LKP_CONFIDENTIALITY' => [
-        'public' => 'Δημόσιο',
-        'internal' => 'Εσωτερικό',
-        'confidential' => 'Εμπιστευτικό',
-        'restricted' => 'Περιορισμένο',
-    ],
-    'LKP_RESOURCE_TYPE' => [
-        'people' => 'Άνθρωποι',
-        'infrastructure' => 'Υποδομή',
-        'equipment' => 'Εξοπλισμός',
-        'environment' => 'Περιβάλλον',
-    ],
-    'LKP_CALIBRATION_RESULT' => [
-        'pass' => 'Επιτυχία',
-        'fail' => 'Αποτυχία',
-        'adjusted' => 'Προσαρμόστηκε',
-        'limited_use' => 'Περιορισμένη χρήση',
-    ],
-    'LKP_SUPPLIER_TYPE' => [
-        'material' => 'Υλικό',
-        'service' => 'Υπηρεσία',
-        'outsourced_process' => 'Εξωτερική διεργασία',
-        'contractor' => 'Εργολάβος',
-    ],
-    'LKP_NC_SOURCE' => [
-        'internal_audit' => 'Εσωτερικός έλεγχος',
-        'customer' => 'Πελάτης',
-        'process' => 'Διεργασία',
-        'supplier' => 'Προμηθευτής',
-    ],
-    'LKP_NC_DISPOSITION' => [
-        'corrected' => 'Διορθώθηκε',
-        'segregated' => 'Διαχωρίστηκε',
-        'returned' => 'Επιστράφηκε',
-        'concession' => 'Παραχώρηση',
-        'scrapped' => 'Απορρίφθηκε ως άχρηστο',
-    ],
-    'LKP_TREND' => [
-        'improving' => 'Βελτιώνεται',
-        'stable' => 'Σταθερή',
-        'declining' => 'Επιδεινώνεται',
-    ],
-    'LKP_FINDING_TYPE' => [
-        'conformity' => 'Συμμόρφωση',
-        'minor_nc' => 'Ελάσσουσα μη συμμόρφωση',
-        'major_nc' => 'Μείζων μη συμμόρφωση',
-        'ofi' => 'Ευκαιρία βελτίωσης',
-    ],
-    'LKP_REVIEW_STATUS' => [
-        'planned' => 'Σχεδιασμένη',
-        'in_progress' => 'Σε εξέλιξη',
-        'completed' => 'Ολοκληρώθηκε',
-        'deferred' => 'Αναβλήθηκε',
-    ],
-    'LKP_ASPECT_TYPE' => [
-        'air' => 'Αέρας',
-        'water' => 'Νερό',
-        'waste' => 'Απόβλητα',
-        'energy' => 'Ενέργεια',
-        'noise' => 'Θόρυβος',
-        'land' => 'Έδαφος',
-    ],
-    'LKP_IMPACT_SEVERITY' => [
-        'low' => 'Χαμηλό',
-        'medium' => 'Μεσαίο',
-        'high' => 'Υψηλό',
-        'critical' => 'Κρίσιμο',
-    ],
-    'LKP_ENV_CONDITION' => [
-        'normal' => 'Κανονική',
-        'abnormal' => 'Μη κανονική',
-        'emergency' => 'Έκτακτη ανάγκη',
-    ],
-    'LKP_FREQUENCY' => [
-        'continuous' => 'Συνεχής',
-        'daily' => 'Ημερησίως',
-        'weekly' => 'Εβδομαδιαίως',
-        'monthly' => 'Μηνιαίως',
-        'quarterly' => 'Τριμηνιαίως',
-        'yearly' => 'Ετησίως',
-    ],
-    'LKP_COMPLIANCE_STATUS' => [
-        'compliant' => 'Συμμορφώνεται',
-        'partially_compliant' => 'Μερικώς συμμορφώνεται',
-        'non_compliant' => 'Δεν συμμορφώνεται',
-        'not_assessed' => 'Δεν αξιολογήθηκε',
-    ],
-    'LKP_RISK_LEVEL' => [
-        'low' => 'Χαμηλό',
-        'medium' => 'Μεσαίο',
-        'high' => 'Υψηλό',
-        'critical' => 'Κρίσιμο',
-    ],
-],
-'catalog' => [
+  ),
+  'validation' => 
+  array (
+    'required' => 'Το πεδίο :field είναι υποχρεωτικό.',
+    'max_length' => 'Το πεδίο :field δεν πρέπει να υπερβαίνει :max χαρακτήρες.',
+    'numeric_range' => 'Η τιμή :field πρέπει να είναι μεταξύ :min και :max.',
+    'date_valid' => 'Το πεδίο :field πρέπει να είναι έγκυρη ημερομηνία σε μορφή :format.',
+    'valid_lookup' => 'Η επιλεγμένη τιμή :field δεν είναι ενεργή επιλογή στη λίστα :lookup_set.',
+    'integer' => 'Το πεδίο :field πρέπει να είναι ακέραιος αριθμός μεταξύ :min και :max.',
+    'decimal_precision' => 'Το πεδίο :field δεν πρέπει να υπερβαίνει :scale δεκαδικά ψηφία (ακρίβεια :precision).',
+    'email' => 'Το πεδίο :field πρέπει να είναι έγκυρη διεύθυνση email.',
+    'key_format' => 'Το πεδίο :field μπορεί να περιέχει μόνο γράμματα, ψηφία, τελεία, παύλα και υπογράμμιση (μέγιστο :max χαρακτήρες).',
+    'attachment' => 'Το αρχείο :field πρέπει να είναι ένας από τους τύπους :allowed_mime; μέγιστο :max_size_mb MB και :max_files αρχείο/α επιτρεπτό/ά.',
+    'dependency' => 'Το πεδίο :field ελέγχεται από :depends_on και δεν μπορεί να πάρει αυτή την τιμή.',
+    'conditional_required' => 'Το πεδίο :field είναι υποχρεωτικό όταν ισχύει η συνθήκη :condition.',
+    'date_not_future' => 'Η ημερομηνία :field δεν πρέπει να είναι μεταγενέστερη της σημερινής (:today, :timezone).',
+    'score_range' => 'Η βαθμολογία :field πρέπει να είναι μεταξύ :scale_min και :scale_max.',
+    'iso_date' => 'Η ημερομηνία :field πρέπει να είναι σε μορφή YYYY-MM-DD στο όριο εισαγωγής/εξαγωγής.',
+    'role_scoped_user' => 'Ο επιλεγμένος χρήστης :field πρέπει να έχει έναν από τους ρόλους: :allowed_roles.',
+    'date_order' => 'Η ημερομηνία :field πρέπει να είναι ίση ή μεταγενέστερη από :reference_field (:reference_date).',
+    'unique_in_scope' => 'Η τιμή :field υπάρχει ήδη εντός :scope και πρέπει να είναι μοναδική.',
+    'json_schema' => 'Το JSON :field δεν συμμορφώνεται με το σχήμα :schema_ref (έκδοση :schema_version): :error.',
+    'valid_relation' => 'Η επιλεγμένη σχέση :field :target δεν υπάρχει ή δεν είναι ενεργή.',
+    'different_user' => 'Ο χρήστης :field πρέπει να διαφέρει από :reference_field. Η εξαίρεση απαιτεί admin_iso_records_override και αιτιολόγηση τουλάχιστον :reason_min_length χαρακτήρες.',
+    'min_max' => 'Η τιμή :field πρέπει να είναι εντός :min και :max.',
+    'percentage' => 'Η τιμή :field πρέπει να είναι μεταξύ 0 και 100.',
+    'currency' => 'Η τιμή :field πρέπει να είναι έγκυρο νομισματικό ποσό.',
+    'phone' => 'Η τιμή :field πρέπει να είναι έγκυρο τηλέφωνο.',
+    'url' => 'Η τιμή :field πρέπει να είναι έγκυρο URL.',
+    'max_length_255' => 'Απόσυρμα: χρησιμοποιήστε max_length με όριο 255.',
+  ),
+  'reports' => 
+  array (
+    'rpt_compliance_01' => 
+    array (
+      'title' => 'Έκθεση κατάστασης συμμόρφωσης',
+    ),
+    'rpt_legal_01' => 
+    array (
+      'title' => 'Μητρώο νομικών υποχρεώσεων και συμμόρφωσης',
+    ),
+    'rpt_doc_register' => 
+    array (
+      'title' => 'Μητρώο ελεγχόμενων εγγράφων',
+    ),
+    'rpt_risk_01' => 
+    array (
+      'title' => 'Μητρώο κινδύνων και ευκαιριών',
+    ),
+    'rpt_nc_01' => 
+    array (
+      'title' => 'Μητρώο μη συμμορφώσεων',
+    ),
+    'rpt_audit_01' => 
+    array (
+      'title' => 'Σύνοψη ευρημάτων εσωτερικού ελέγχου',
+    ),
+    'rpt_capa_01' => 
+    array (
+      'title' => 'Παρακολούθηση διορθωτικών ενεργειών',
+    ),
+    'rpt_aspect_01' => 
+    array (
+      'title' => 'Μητρώο περιβαλλοντικών πτυχών',
+    ),
+  ),
+  'pdf' => 
+  array (
+    'pdf_doc_register' => 
+    array (
+      'header' => 'PDF Μητρώου ελεγχόμενων εγγράφων',
+    ),
+    'pdf_risk_register' => 
+    array (
+      'header' => 'PDF Μητρώου κινδύνων και ευκαιριών',
+    ),
+    'pdf_nc_report' => 
+    array (
+      'header' => 'PDF Μητρώου μη συμμορφώσεων',
+    ),
+    'pdf_audit_report' => 
+    array (
+      'header' => 'PDF Σύνοψης ευρημάτων εσωτερικού ελέγχου',
+    ),
+    'pdf_capa_report' => 
+    array (
+      'header' => 'PDF Παρακολούθησης διορθωτικών ενεργειών',
+    ),
+    'pdf_aspect_register' => 
+    array (
+      'header' => 'PDF Μητρώου περιβαλλοντικών πτυχών',
+    ),
+    'pdf_compliance_report' => 
+    array (
+      'header' => 'PDF Έκθεσης συμμόρφωσης και νομικού μητρώου',
+    ),
+  ),
+  'lookups' => 
+  array (
+    'LKP_STATUS' => 
+    array (
+      'draft' => 'Πρόχειρο',
+      'submitted' => 'Υποβλήθηκε',
+      'reviewed' => 'Ανασκοπήθηκε',
+      'approved' => 'Εγκρίθηκε',
+      'published' => 'Δημοσιεύθηκε',
+      'archived' => 'Αρχειοθετήθηκε',
+      'returned' => 'Επιστράφηκε',
+    ),
+    'LKP_DOC_TYPE' => 
+    array (
+      'policy' => 'Πολιτική',
+      'procedure' => 'Διαδικασία',
+      'work_instruction' => 'Οδηγία εργασίας',
+      'form' => 'Έντυπο',
+      'record' => 'Αρχείο',
+    ),
+    'LKP_APPROVAL_STATE' => 
+    array (
+      'pending' => 'Εκκρεμεί',
+      'approved' => 'Εγκρίθηκε',
+      'rejected' => 'Απορρίφθηκε',
+    ),
+    'LKP_CONFIDENTIALITY' => 
+    array (
+      'public' => 'Δημόσιο',
+      'internal' => 'Εσωτερικό',
+      'confidential' => 'Εμπιστευτικό',
+      'restricted' => 'Περιορισμένο',
+    ),
+    'LKP_RESOURCE_TYPE' => 
+    array (
+      'people' => 'Άνθρωποι',
+      'infrastructure' => 'Υποδομή',
+      'equipment' => 'Εξοπλισμός',
+      'environment' => 'Περιβάλλον',
+    ),
+    'LKP_CALIBRATION_RESULT' => 
+    array (
+      'pass' => 'Επιτυχία',
+      'fail' => 'Αποτυχία',
+      'adjusted' => 'Προσαρμόστηκε',
+      'limited_use' => 'Περιορισμένη χρήση',
+    ),
+    'LKP_SUPPLIER_TYPE' => 
+    array (
+      'material' => 'Υλικό',
+      'service' => 'Υπηρεσία',
+      'outsourced_process' => 'Εξωτερική διεργασία',
+      'contractor' => 'Εργολάβος',
+    ),
+    'LKP_NC_SOURCE' => 
+    array (
+      'internal_audit' => 'Εσωτερικός έλεγχος',
+      'customer' => 'Πελάτης',
+      'process' => 'Διεργασία',
+      'supplier' => 'Προμηθευτής',
+    ),
+    'LKP_NC_DISPOSITION' => 
+    array (
+      'corrected' => 'Διορθώθηκε',
+      'segregated' => 'Διαχωρίστηκε',
+      'returned' => 'Επιστράφηκε',
+      'concession' => 'Παραχώρηση',
+      'scrapped' => 'Απορρίφθηκε ως άχρηστο',
+    ),
+    'LKP_TREND' => 
+    array (
+      'improving' => 'Βελτιώνεται',
+      'stable' => 'Σταθερή',
+      'declining' => 'Επιδεινώνεται',
+    ),
+    'LKP_FINDING_TYPE' => 
+    array (
+      'conformity' => 'Συμμόρφωση',
+      'minor_nc' => 'Ελάσσουσα μη συμμόρφωση',
+      'major_nc' => 'Μείζων μη συμμόρφωση',
+      'ofi' => 'Ευκαιρία βελτίωσης',
+    ),
+    'LKP_REVIEW_STATUS' => 
+    array (
+      'planned' => 'Σχεδιασμένη',
+      'in_progress' => 'Σε εξέλιξη',
+      'completed' => 'Ολοκληρώθηκε',
+      'deferred' => 'Αναβλήθηκε',
+    ),
+    'LKP_ASPECT_TYPE' => 
+    array (
+      'air' => 'Αέρας',
+      'water' => 'Νερό',
+      'waste' => 'Απόβλητα',
+      'energy' => 'Ενέργεια',
+      'noise' => 'Θόρυβος',
+      'land' => 'Έδαφος',
+    ),
+    'LKP_IMPACT_SEVERITY' => 
+    array (
+      'low' => 'Χαμηλό',
+      'medium' => 'Μεσαίο',
+      'high' => 'Υψηλό',
+      'critical' => 'Κρίσιμο',
+    ),
+    'LKP_ENV_CONDITION' => 
+    array (
+      'normal' => 'Κανονική',
+      'abnormal' => 'Μη κανονική',
+      'emergency' => 'Έκτακτη ανάγκη',
+    ),
+    'LKP_FREQUENCY' => 
+    array (
+      'continuous' => 'Συνεχής',
+      'daily' => 'Ημερησίως',
+      'weekly' => 'Εβδομαδιαίως',
+      'monthly' => 'Μηνιαίως',
+      'quarterly' => 'Τριμηνιαίως',
+      'yearly' => 'Ετησίως',
+    ),
+    'LKP_COMPLIANCE_STATUS' => 
+    array (
+      'compliant' => 'Συμμορφώνεται',
+      'partially_compliant' => 'Μερικώς συμμορφώνεται',
+      'non_compliant' => 'Δεν συμμορφώνεται',
+      'not_assessed' => 'Δεν αξιολογήθηκε',
+    ),
+    'LKP_RISK_LEVEL' => 
+    array (
+      'low' => 'Χαμηλό',
+      'medium' => 'Μεσαίο',
+      'high' => 'Υψηλό',
+      'critical' => 'Κρίσιμο',
+    ),
+  ),
+  'catalog' => 
+  array (
     'title' => 'Κατάλογος ISO',
-    'standards' => [
-        'title' => 'Πρότυπα',
-        'add' => 'Προσθήκη προτύπου',
-        'edit' => 'Επεξεργασία προτύπου',
-    ],
-    'editions' => [
-        'title' => 'Εκδόσεις',
-    ],
-    'clauses' => [
-        'title' => 'Ρήτρες',
-    ],
-    'modules' => [
-        'title' => 'Ενότητες',
-    ],
-    'field_groups' => [
-        'title' => 'Ομάδες πεδίων',
-    ],
-    'fields' => [
-        'title' => 'Πεδία',
-    ],
-    'lookups' => [
-        'title' => 'Λίστες τιμών',
-    ],
-    'validation_rules' => [
-        'title' => 'Κανόνες επικύρωσης',
-    ],
+    'standards' => 
+    array (
+      'title' => 'Πρότυπα',
+      'add' => 'Προσθήκη προτύπου',
+      'edit' => 'Επεξεργασία προτύπου',
+    ),
+    'editions' => 
+    array (
+      'title' => 'Εκδόσεις',
+    ),
+    'clauses' => 
+    array (
+      'title' => 'Ρήτρες',
+    ),
+    'modules' => 
+    array (
+      'title' => 'Ενότητες',
+    ),
+    'field_groups' => 
+    array (
+      'title' => 'Ομάδες πεδίων',
+    ),
+    'fields' => 
+    array (
+      'title' => 'Πεδία',
+    ),
+    'lookups' => 
+    array (
+      'title' => 'Λίστες τιμών',
+    ),
+    'validation_rules' => 
+    array (
+      'title' => 'Κανόνες επικύρωσης',
+    ),
     'import' => 'Εισαγωγή',
     'export' => 'Εξαγωγή',
     'publish' => 'Δημοσίευση',
@@ -514,11 +568,12 @@ return [
     'save' => 'Αποθήκευση',
     'cancel' => 'Ακύρωση',
     'confirm' => 'Επιβεβαίωση',
-    'errors' => [
-        'duplicate_key' => 'Διπλό κλειδί.',
-        'invalid_definition' => 'Μη έγκυρος ορισμός.',
-        'version_conflict' => 'Σύγκρουση έκδοσης.',
-        'permission_denied' => 'Δεν επιτρέπεται η πρόσβαση.',
-    ],
-],
-];
+    'errors' => 
+    array (
+      'duplicate_key' => 'Διπλό κλειδί.',
+      'invalid_definition' => 'Μη έγκυρος ορισμός.',
+      'version_conflict' => 'Σύγκρουση έκδοσης.',
+      'permission_denied' => 'Δεν επιτρέπεται η πρόσβαση.',
+    ),
+  ),
+);

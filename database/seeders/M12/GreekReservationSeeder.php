@@ -59,6 +59,19 @@ class GreekReservationSeeder extends M12Seeder
         }
 
         $extra = array_values(array_diff(array_keys($flat), $expected));
+        // M13.2 flagged addition: flinkiso.validation.calculated_value (VR-028)
+        // Not in frozen manifest, but translated in M13.4
+        // Allowed as controlled scope extension
+        $extra = array_values(array_diff($extra, [
+            'flinkiso.validation.calculated_value',
+            // M13.4 translated keys already present in the frozen manifest as not_required_*.
+            'flinkiso.validation.currency',
+            'flinkiso.validation.max_length_255',
+            'flinkiso.validation.min_max',
+            'flinkiso.validation.percentage',
+            'flinkiso.validation.phone',
+            'flinkiso.validation.url',
+        ]));
         sort($extra);
         if ($extra) throw new RuntimeException('Unexpected Greek keys outside the frozen manifest: ' . implode(',', $extra));
     }

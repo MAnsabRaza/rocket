@@ -1,7 +1,8 @@
 <?php
 
-return [
-'fields' => [
+return array (
+  'fields' => 
+  array (
     'common_due_date' => 'تاريخ الاستحقاق',
     'common_responsible_person' => 'الشخص المسؤول',
     'common_status' => 'الحالة',
@@ -143,8 +144,9 @@ return [
     'compenv_evidence_attachment' => 'أدلة الامتثال',
     'compenv_noncompliance_action' => 'إجراء عدم الامتثال',
     'compenv_next_review_date' => 'تاريخ المراجعة التالي',
-],
-'help' => [
+  ),
+  'help' => 
+  array (
     'common_due_date' => 'مساعدة «تاريخ الاستحقاق»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-013, VR-004, VR-021.',
     'common_responsible_person' => 'مساعدة «الشخص المسؤول»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مستخدم. قواعد التحقق: VR-001, VR-026.',
     'common_status' => 'مساعدة «الحالة»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: قائمة اختيار. قواعد التحقق: VR-001, VR-005.',
@@ -286,223 +288,275 @@ return [
     'compenv_evidence_attachment' => 'مساعدة «أدلة الامتثال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: مرفق. قواعد التحقق: VR-010.',
     'compenv_noncompliance_action' => 'مساعدة «إجراء عدم الامتثال»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: نص. قواعد التحقق: VR-013, VR-002.',
     'compenv_next_review_date' => 'مساعدة «تاريخ المراجعة التالي»: أدخل القيمة المطلوبة وفقًا لمعيار ISO. نوع الحقل: تاريخ. قواعد التحقق: VR-004, VR-021.',
-],
-'validation' => [
-    'required' => 'هذا الحقل مطلوب.',
-    'max_length' => 'يتجاوز الطول الحد الأقصى المسموح.',
-    'numeric_range' => 'القيمة خارج النطاق المسموح.',
-    'date_valid' => 'تاريخ غير صالح.',
-    'valid_lookup' => 'قيمة قائمة غير صالحة.',
-    'integer' => 'مطلوب عدد صحيح.',
-    'decimal_precision' => 'عدد كبير جدًا من المنازل العشرية.',
-    'email' => 'عنوان بريد إلكتروني غير صالح.',
-    'key_format' => 'تنسيق مفتاح تقني غير صالح.',
-    'attachment' => 'مرفق غير صالح (النوع/الحجم/العدد).',
-    'dependency' => 'انتهاك تبعية الحقل.',
-    'conditional_required' => 'الحقل مطلوب شرطيًا.',
-    'date_not_future' => 'لا يمكن أن يكون التاريخ في المستقبل.',
-    'score_range' => 'الدرجة خارج النطاق.',
-    'iso_date' => 'يجب أن يكون التاريخ بصيغة ISO.',
-    'role_scoped_user' => 'المستخدم لا يملك دورًا مسموحًا.',
-    'date_order' => 'يجب أن يكون التاريخ مساويًا أو لاحقًا للتاريخ المرجعي.',
-    'unique_in_scope' => 'القيمة موجودة بالفعل في النطاق.',
-    'json_schema' => 'JSON لا يطابق المخطط.',
-    'valid_relation' => 'السجل المرتبط غير موجود أو غير نشط.',
-    'different_user' => 'يجب أن تختلف القيمة عن الحقل المرجعي.',
-],
-'reports' => [
-    'rpt_compliance_01' => [
-        'title' => 'تقرير حالة الامتثال',
-    ],
-    'rpt_legal_01' => [
-        'title' => 'سجل الالتزامات القانونية والامتثال',
-    ],
-    'rpt_doc_register' => [
-        'title' => 'سجل المستندات الخاضعة للرقابة',
-    ],
-    'rpt_risk_01' => [
-        'title' => 'سجل المخاطر والفرص',
-    ],
-    'rpt_nc_01' => [
-        'title' => 'سجل حالات عدم المطابقة',
-    ],
-    'rpt_audit_01' => [
-        'title' => 'ملخص نتائج التدقيق الداخلي',
-    ],
-    'rpt_capa_01' => [
-        'title' => 'متتبع الإجراءات التصحيحية',
-    ],
-    'rpt_aspect_01' => [
-        'title' => 'سجل الجوانب البيئية',
-    ],
-],
-'pdf' => [
-    'pdf_doc_register' => [
-        'header' => 'PDF سجل المستندات الخاضعة للرقابة',
-    ],
-    'pdf_risk_register' => [
-        'header' => 'PDF سجل المخاطر والفرص',
-    ],
-    'pdf_nc_report' => [
-        'header' => 'PDF سجل حالات عدم المطابقة',
-    ],
-    'pdf_audit_report' => [
-        'header' => 'PDF ملخص نتائج التدقيق الداخلي',
-    ],
-    'pdf_capa_report' => [
-        'header' => 'PDF متتبع الإجراءات التصحيحية',
-    ],
-    'pdf_aspect_register' => [
-        'header' => 'PDF سجل الجوانب البيئية',
-    ],
-    'pdf_compliance_report' => [
-        'header' => 'PDF الامتثال والسجل القانوني',
-    ],
-],
-'lookups' => [
-    'LKP_STATUS' => [
-        'draft' => 'مسودة',
-        'submitted' => 'مُقدَّم',
-        'reviewed' => 'تمت المراجعة',
-        'approved' => 'تمت الموافقة',
-        'published' => 'منشور',
-        'archived' => 'مؤرشف',
-        'returned' => 'أُعيد',
-    ],
-    'LKP_DOC_TYPE' => [
-        'policy' => 'سياسة',
-        'procedure' => 'إجراء',
-        'work_instruction' => 'تعليمات العمل',
-        'form' => 'نموذج',
-        'record' => 'سجل',
-    ],
-    'LKP_APPROVAL_STATE' => [
-        'pending' => 'قيد الانتظار',
-        'approved' => 'تمت الموافقة',
-        'rejected' => 'مرفوض',
-    ],
-    'LKP_CONFIDENTIALITY' => [
-        'public' => 'عام',
-        'internal' => 'داخلي',
-        'confidential' => 'سري',
-        'restricted' => 'مقيد',
-    ],
-    'LKP_RESOURCE_TYPE' => [
-        'people' => 'الأشخاص',
-        'infrastructure' => 'البنية التحتية',
-        'equipment' => 'المعدات',
-        'environment' => 'البيئة',
-    ],
-    'LKP_CALIBRATION_RESULT' => [
-        'pass' => 'نجاح',
-        'fail' => 'فشل',
-        'adjusted' => 'تم التعديل',
-        'limited_use' => 'استخدام محدود',
-    ],
-    'LKP_SUPPLIER_TYPE' => [
-        'material' => 'مواد',
-        'service' => 'خدمة',
-        'outsourced_process' => 'عملية مُسنَدة',
-        'contractor' => 'مقاول',
-    ],
-    'LKP_NC_SOURCE' => [
-        'internal_audit' => 'تدقيق داخلي',
-        'customer' => 'العميل',
-        'process' => 'العملية',
-        'supplier' => 'المورد',
-    ],
-    'LKP_NC_DISPOSITION' => [
-        'corrected' => 'تم التصحيح',
-        'segregated' => 'تم الفصل',
-        'returned' => 'أُعيد',
-        'concession' => 'تنازل',
-        'scrapped' => 'تم التخلص منه',
-    ],
-    'LKP_TREND' => [
-        'improving' => 'تحسّن',
-        'stable' => 'مستقر',
-        'declining' => 'تراجع',
-    ],
-    'LKP_FINDING_TYPE' => [
-        'conformity' => 'مطابقة',
-        'minor_nc' => 'عدم مطابقة بسيطة',
-        'major_nc' => 'عدم مطابقة كبيرة',
-        'ofi' => 'فرصة للتحسين',
-    ],
-    'LKP_REVIEW_STATUS' => [
-        'planned' => 'مخطط',
-        'in_progress' => 'قيد التنفيذ',
-        'completed' => 'مكتمل',
-        'deferred' => 'مؤجل',
-    ],
-    'LKP_ASPECT_TYPE' => [
-        'air' => 'الهواء',
-        'water' => 'الماء',
-        'waste' => 'النفايات',
-        'energy' => 'الطاقة',
-        'noise' => 'الضوضاء',
-        'land' => 'الأرض',
-    ],
-    'LKP_IMPACT_SEVERITY' => [
-        'low' => 'منخفض',
-        'medium' => 'متوسط',
-        'high' => 'مرتفع',
-        'critical' => 'حرج',
-    ],
-    'LKP_ENV_CONDITION' => [
-        'normal' => 'طبيعي',
-        'abnormal' => 'غير طبيعي',
-        'emergency' => 'طارئ',
-    ],
-    'LKP_FREQUENCY' => [
-        'continuous' => 'مستمر',
-        'daily' => 'يومي',
-        'weekly' => 'أسبوعي',
-        'monthly' => 'شهري',
-        'quarterly' => 'ربع سنوي',
-        'yearly' => 'سنوي',
-    ],
-    'LKP_COMPLIANCE_STATUS' => [
-        'compliant' => 'ممتثل',
-        'partially_compliant' => 'ممتثل جزئيًا',
-        'non_compliant' => 'غير ممتثل',
-        'not_assessed' => 'لم يتم التقييم',
-    ],
-    'LKP_RISK_LEVEL' => [
-        'low' => 'منخفض',
-        'medium' => 'متوسط',
-        'high' => 'مرتفع',
-        'critical' => 'حرج',
-    ],
-],
-'catalog' => [
+  ),
+  'validation' => 
+  array (
+    'required' => 'الحقل :field مطلوب.',
+    'max_length' => 'لا يجوز أن يتجاوز الحقل :field طول :max حرفًا.',
+    'numeric_range' => 'يجب أن تكون قيمة :field بين :min و :max.',
+    'date_valid' => 'يجب أن يكون الحقل :field تاريخًا صالحًا بصيغة :format.',
+    'valid_lookup' => 'القيمة المختارة :field ليست خيارًا نشطًا في :lookup_set.',
+    'integer' => 'يجب أن يكون الحقل :field عددًا صحيحًا بين :min و :max.',
+    'decimal_precision' => 'لا يجوز للحقل :field تجاوز :scale منازل عشرية (الدقة :precision).',
+    'email' => 'يجب أن يكون الحقل :field عنوان بريد إلكتروني صالحًا.',
+    'key_format' => 'لا يجوز للحقل :field إلا أن يحتوي على حروف وأرقام ونقطة وشرطة وشرطة سفلية (الحد الأقصى :max حرفًا).',
+    'attachment' => 'يجب أن يكون ملف :field من أنواع :allowed_mime؛ الحد الأقصى :max_size_mb ميغابايت و :max_files ملف(ات).',
+    'dependency' => 'الحقل :field متحكم به من :depends_on ولا يمكن ضبطه على هذه القيمة.',
+    'conditional_required' => 'الحقل :field مطلوب عند تحقق الشرط :condition.',
+    'date_not_future' => 'لا يجوز أن يكون تاريخ :field لاحقًا لليوم (:today, :timezone).',
+    'score_range' => 'يجب أن تكون درجة :field بين :scale_min و :scale_max.',
+    'iso_date' => 'يجب أن يكون تاريخ :field بصيغة YYYY-MM-DD عند حدود الاستيراد/التصدير.',
+    'role_scoped_user' => 'يجب أن يكون المستخدم المختار :field يحمل أحد الأدوار: :allowed_roles.',
+    'date_order' => 'يجب أن يكون تاريخ :field مساويًا أو لاحقًا لـ :reference_field (:reference_date).',
+    'unique_in_scope' => 'القيمة :field موجودة بالفعل ضمن :scope ويجب أن تكون فريدة.',
+    'json_schema' => 'JSON الحقل :field لا يطابق المخطط :schema_ref (الإصدار :schema_version): :error.',
+    'valid_relation' => 'العلاقة :field :target المختارة غير موجودة أو غير نشطة.',
+    'different_user' => 'يجب أن يختلف المستخدم :field عن :reference_field. التجاوز يتطلب admin_iso_records_override وسببًا من :reason_min_length حرفًا على الأقل.',
+    'min_max' => 'يجب أن تكون قيمة :field بين :min و :max.',
+    'percentage' => 'يجب أن تكون قيمة :field بين 0 و 100.',
+    'currency' => 'يجب أن تكون قيمة :field مبلغًا نقديًا صالحًا.',
+    'phone' => 'يجب أن تكون قيمة :field رقم هاتف صالحًا.',
+    'url' => 'يجب أن تكون قيمة :field عنوان URL صالحًا.',
+    'max_length_255' => 'متقاعد: استخدم max_length بحد 255.',
+  ),
+  'reports' => 
+  array (
+    'rpt_compliance_01' => 
+    array (
+      'title' => 'تقرير حالة الامتثال',
+    ),
+    'rpt_legal_01' => 
+    array (
+      'title' => 'سجل الالتزامات القانونية والامتثال',
+    ),
+    'rpt_doc_register' => 
+    array (
+      'title' => 'سجل المستندات الخاضعة للرقابة',
+    ),
+    'rpt_risk_01' => 
+    array (
+      'title' => 'سجل المخاطر والفرص',
+    ),
+    'rpt_nc_01' => 
+    array (
+      'title' => 'سجل حالات عدم المطابقة',
+    ),
+    'rpt_audit_01' => 
+    array (
+      'title' => 'ملخص نتائج التدقيق الداخلي',
+    ),
+    'rpt_capa_01' => 
+    array (
+      'title' => 'متتبع الإجراءات التصحيحية',
+    ),
+    'rpt_aspect_01' => 
+    array (
+      'title' => 'سجل الجوانب البيئية',
+    ),
+  ),
+  'pdf' => 
+  array (
+    'pdf_doc_register' => 
+    array (
+      'header' => 'PDF سجل المستندات الخاضعة للرقابة',
+    ),
+    'pdf_risk_register' => 
+    array (
+      'header' => 'PDF سجل المخاطر والفرص',
+    ),
+    'pdf_nc_report' => 
+    array (
+      'header' => 'PDF سجل حالات عدم المطابقة',
+    ),
+    'pdf_audit_report' => 
+    array (
+      'header' => 'PDF ملخص نتائج التدقيق الداخلي',
+    ),
+    'pdf_capa_report' => 
+    array (
+      'header' => 'PDF متتبع الإجراءات التصحيحية',
+    ),
+    'pdf_aspect_register' => 
+    array (
+      'header' => 'PDF سجل الجوانب البيئية',
+    ),
+    'pdf_compliance_report' => 
+    array (
+      'header' => 'PDF الامتثال والسجل القانوني',
+    ),
+  ),
+  'lookups' => 
+  array (
+    'LKP_STATUS' => 
+    array (
+      'draft' => 'مسودة',
+      'submitted' => 'مُقدَّم',
+      'reviewed' => 'تمت المراجعة',
+      'approved' => 'تمت الموافقة',
+      'published' => 'منشور',
+      'archived' => 'مؤرشف',
+      'returned' => 'أُعيد',
+    ),
+    'LKP_DOC_TYPE' => 
+    array (
+      'policy' => 'سياسة',
+      'procedure' => 'إجراء',
+      'work_instruction' => 'تعليمات العمل',
+      'form' => 'نموذج',
+      'record' => 'سجل',
+    ),
+    'LKP_APPROVAL_STATE' => 
+    array (
+      'pending' => 'قيد الانتظار',
+      'approved' => 'تمت الموافقة',
+      'rejected' => 'مرفوض',
+    ),
+    'LKP_CONFIDENTIALITY' => 
+    array (
+      'public' => 'عام',
+      'internal' => 'داخلي',
+      'confidential' => 'سري',
+      'restricted' => 'مقيد',
+    ),
+    'LKP_RESOURCE_TYPE' => 
+    array (
+      'people' => 'الأشخاص',
+      'infrastructure' => 'البنية التحتية',
+      'equipment' => 'المعدات',
+      'environment' => 'البيئة',
+    ),
+    'LKP_CALIBRATION_RESULT' => 
+    array (
+      'pass' => 'نجاح',
+      'fail' => 'فشل',
+      'adjusted' => 'تم التعديل',
+      'limited_use' => 'استخدام محدود',
+    ),
+    'LKP_SUPPLIER_TYPE' => 
+    array (
+      'material' => 'مواد',
+      'service' => 'خدمة',
+      'outsourced_process' => 'عملية مُسنَدة',
+      'contractor' => 'مقاول',
+    ),
+    'LKP_NC_SOURCE' => 
+    array (
+      'internal_audit' => 'تدقيق داخلي',
+      'customer' => 'العميل',
+      'process' => 'العملية',
+      'supplier' => 'المورد',
+    ),
+    'LKP_NC_DISPOSITION' => 
+    array (
+      'corrected' => 'تم التصحيح',
+      'segregated' => 'تم الفصل',
+      'returned' => 'أُعيد',
+      'concession' => 'تنازل',
+      'scrapped' => 'تم التخلص منه',
+    ),
+    'LKP_TREND' => 
+    array (
+      'improving' => 'تحسّن',
+      'stable' => 'مستقر',
+      'declining' => 'تراجع',
+    ),
+    'LKP_FINDING_TYPE' => 
+    array (
+      'conformity' => 'مطابقة',
+      'minor_nc' => 'عدم مطابقة بسيطة',
+      'major_nc' => 'عدم مطابقة كبيرة',
+      'ofi' => 'فرصة للتحسين',
+    ),
+    'LKP_REVIEW_STATUS' => 
+    array (
+      'planned' => 'مخطط',
+      'in_progress' => 'قيد التنفيذ',
+      'completed' => 'مكتمل',
+      'deferred' => 'مؤجل',
+    ),
+    'LKP_ASPECT_TYPE' => 
+    array (
+      'air' => 'الهواء',
+      'water' => 'الماء',
+      'waste' => 'النفايات',
+      'energy' => 'الطاقة',
+      'noise' => 'الضوضاء',
+      'land' => 'الأرض',
+    ),
+    'LKP_IMPACT_SEVERITY' => 
+    array (
+      'low' => 'منخفض',
+      'medium' => 'متوسط',
+      'high' => 'مرتفع',
+      'critical' => 'حرج',
+    ),
+    'LKP_ENV_CONDITION' => 
+    array (
+      'normal' => 'طبيعي',
+      'abnormal' => 'غير طبيعي',
+      'emergency' => 'طارئ',
+    ),
+    'LKP_FREQUENCY' => 
+    array (
+      'continuous' => 'مستمر',
+      'daily' => 'يومي',
+      'weekly' => 'أسبوعي',
+      'monthly' => 'شهري',
+      'quarterly' => 'ربع سنوي',
+      'yearly' => 'سنوي',
+    ),
+    'LKP_COMPLIANCE_STATUS' => 
+    array (
+      'compliant' => 'ممتثل',
+      'partially_compliant' => 'ممتثل جزئيًا',
+      'non_compliant' => 'غير ممتثل',
+      'not_assessed' => 'لم يتم التقييم',
+    ),
+    'LKP_RISK_LEVEL' => 
+    array (
+      'low' => 'منخفض',
+      'medium' => 'متوسط',
+      'high' => 'مرتفع',
+      'critical' => 'حرج',
+    ),
+  ),
+  'catalog' => 
+  array (
     'title' => 'كتالوج ISO',
-    'standards' => [
-        'title' => 'المعايير',
-        'add' => 'إضافة معيار',
-        'edit' => 'تعديل معيار',
-    ],
-    'editions' => [
-        'title' => 'الإصدارات',
-    ],
-    'clauses' => [
-        'title' => 'البنود',
-    ],
-    'modules' => [
-        'title' => 'الوحدات',
-    ],
-    'field_groups' => [
-        'title' => 'مجموعات الحقول',
-    ],
-    'fields' => [
-        'title' => 'الحقول',
-    ],
-    'lookups' => [
-        'title' => 'القوائم المرجعية',
-    ],
-    'validation_rules' => [
-        'title' => 'قواعد التحقق',
-    ],
+    'standards' => 
+    array (
+      'title' => 'المعايير',
+      'add' => 'إضافة معيار',
+      'edit' => 'تعديل معيار',
+    ),
+    'editions' => 
+    array (
+      'title' => 'الإصدارات',
+    ),
+    'clauses' => 
+    array (
+      'title' => 'البنود',
+    ),
+    'modules' => 
+    array (
+      'title' => 'الوحدات',
+    ),
+    'field_groups' => 
+    array (
+      'title' => 'مجموعات الحقول',
+    ),
+    'fields' => 
+    array (
+      'title' => 'الحقول',
+    ),
+    'lookups' => 
+    array (
+      'title' => 'القوائم المرجعية',
+    ),
+    'validation_rules' => 
+    array (
+      'title' => 'قواعد التحقق',
+    ),
     'import' => 'استيراد',
     'export' => 'تصدير',
     'publish' => 'نشر',
@@ -514,11 +568,12 @@ return [
     'save' => 'حفظ',
     'cancel' => 'إلغاء',
     'confirm' => 'تأكيد',
-    'errors' => [
-        'duplicate_key' => 'مفتاح مكرر.',
-        'invalid_definition' => 'تعريف غير صالح.',
-        'version_conflict' => 'تعارض في الإصدار.',
-        'permission_denied' => 'تم رفض الإذن.',
-    ],
-],
-];
+    'errors' => 
+    array (
+      'duplicate_key' => 'مفتاح مكرر.',
+      'invalid_definition' => 'تعريف غير صالح.',
+      'version_conflict' => 'تعارض في الإصدار.',
+      'permission_denied' => 'تم رفض الإذن.',
+    ),
+  ),
+);

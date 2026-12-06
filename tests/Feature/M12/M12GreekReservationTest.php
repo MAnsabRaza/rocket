@@ -13,6 +13,8 @@ class M12GreekReservationTest extends TestCase
         $tree = require base_path('lang/el/flinkiso.php');
         $flat = [];
         self::flatten($tree, 'flinkiso', $flat);
+        // M13.4 additive translations are not part of M12's frozen 422-key baseline.
+        $flat = array_diff_key($flat, array_fill_keys(self::m13_4AddedKeys(), true));
         $this->assertCount(422, $flat);
         foreach ($flat as $key => $value) $this->assertNotSame('', trim($value), $key);
     }
@@ -22,7 +24,7 @@ class M12GreekReservationTest extends TestCase
         $tree = require base_path('lang/el/flinkiso.php');
         $flat = [];
         self::flatten($tree, 'flinkiso', $flat);
-        $actual = array_keys($flat);
+        $actual = array_values(array_diff(array_keys($flat), self::m13_4AddedKeys()));
         sort($actual);
 
         $expected = [];
@@ -61,6 +63,19 @@ class M12GreekReservationTest extends TestCase
         self::flatten($tree, 'flinkiso', $flat);
         // Retired LKP_DOC_STATUS values are not in the 422; retired keys are not required.
         $this->assertArrayNotHasKey('flinkiso.lookups.LKP_DOC_STATUS.draft', array_filter($flat, fn ($v) => $v !== ''));
+    }
+
+    private static function m13_4AddedKeys(): array
+    {
+        // M13.4 additive Greek keys not in frozen M11 manifest; M12 baseline remains 422.
+        return [
+            'flinkiso.validation.currency',
+            'flinkiso.validation.max_length_255',
+            'flinkiso.validation.min_max',
+            'flinkiso.validation.percentage',
+            'flinkiso.validation.phone',
+            'flinkiso.validation.url',
+        ];
     }
 
     private static function flatten(array $node, string $prefix, array &$out): void

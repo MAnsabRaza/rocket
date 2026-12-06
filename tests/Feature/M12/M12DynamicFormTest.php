@@ -107,8 +107,14 @@ class M12DynamicFormTest extends TestCase
             $this->fail('common_expiry_date < common_effective_date must fail.');
         } catch (ValidationException $e) {
             $errors = $e->errors();
+            $rendered = implode(' ', $errors['common_expiry_date']);
             $this->assertArrayHasKey('common_expiry_date', $errors);
-            $this->assertStringContainsString('flinkiso.validation.date_order', implode(' ', $errors['common_expiry_date']));
+            // M13.2 modernization: rendered English + reference + no raw key; not weakened.
+            $this->assertStringContainsString('must be on or after', $rendered);
+            $this->assertStringContainsString('Effective Date', $rendered);
+            $this->assertStringContainsString('2026-01-10', $rendered);
+            $this->assertStringNotContainsString('flinkiso.validation.date_order', $rendered);
+            $this->assertDoesNotMatchRegularExpression('/:\w+/', $rendered);
         }
         // on/after passes.
         app(ValidationEngine::class)->validate(['common_effective_date' => '2026-01-01', 'common_expiry_date' => '2026-01-10'], $fields, 'planning');
@@ -133,7 +139,13 @@ class M12DynamicFormTest extends TestCase
             app(ValidationEngine::class)->validate(['plan_risk_register' => [array_merge($base, ['risk_score' => 12])]], [$field], 'planning');
             $this->fail('wrong risk_score must be rejected.');
         } catch (ValidationException $e) {
-            $this->assertStringContainsString('flinkiso.validation.calculated_value', implode(' ', collect($e->errors())->flatten()->all()));
+            $rendered = implode(' ', collect($e->errors())->flatten()->all());
+            // M13.2 modernization: VR-028 rendered English + expected/actual + no raw key; not weakened.
+            $this->assertStringContainsString('Rule VR-028', $rendered);
+            $this->assertStringContainsString('20/critical', $rendered);
+            $this->assertStringContainsString('12', $rendered);
+            $this->assertStringNotContainsString('flinkiso.validation.calculated_value', $rendered);
+            $this->assertDoesNotMatchRegularExpression('/:\w+/', $rendered);
         }
 
         // correct pair risk_score=20, risk_level=critical accepted.

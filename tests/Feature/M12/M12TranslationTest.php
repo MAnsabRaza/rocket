@@ -65,7 +65,16 @@ class M12TranslationTest extends TestCase
         $baseline = json_decode((string) file_get_contents(base_path('tests/fixtures/flinkiso_m11_greek_baseline.json')), true);
         $entries = GreekKeyChecksumCalculator::snapshot()['entries'];
         $reserved = array_fill_keys($this->manifest, true);
-        $existing = array_diff_key($entries, $reserved);
+        // M13.4 additive Greek keys are not pre-M12 baseline keys; exclude for 255-key regression.
+        $m13_4Added = array_fill_keys([
+            'flinkiso.validation.currency',
+            'flinkiso.validation.max_length_255',
+            'flinkiso.validation.min_max',
+            'flinkiso.validation.percentage',
+            'flinkiso.validation.phone',
+            'flinkiso.validation.url',
+        ], true);
+        $existing = array_diff_key($entries, $reserved, $m13_4Added);
         ksort($existing, SORT_STRING);
         $this->assertCount($baseline['key_count'], $existing);
         $this->assertSame($baseline['sha256'], hash('sha256', json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)));
