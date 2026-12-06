@@ -81,7 +81,7 @@ Route::prefix('iso-catalog/reports')->middleware(['auth', 'can:admin_iso_records
 
 // M12.8: Catalog Administration CRUD (additive; existing admin/flinkiso/catalog routes untouched).
 Route::prefix('iso-catalog/admin')
-    ->middleware(['auth', 'can:admin_iso_catalog_list'])
+    ->middleware(['auth', 'share', 'can:admin_iso_catalog_list'])
     ->as('iso-catalog.admin.')
     ->group(function () {
         Route::get('exchange', [\App\Http\Controllers\IsoCatalog\Admin\CatalogExchangeController::class, 'index'])->name('exchange.index');
