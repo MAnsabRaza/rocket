@@ -17,6 +17,7 @@ class PermissionSeeder extends Seeder
             'admin_iso_catalog_review' => 'Review ISO catalog drafts',
             'admin_iso_catalog_publish' => 'Publish and retire ISO catalog versions',
             'admin_iso_catalog_import_export' => 'Import and export ISO catalog definitions',
+            'admin_iso_catalog_migrate' => 'Run legacy data migration utilities (classification, dry-run, backup, rollback)',
         ],
         'admin_iso_records' => [
             'admin_iso_records_list' => 'View ISO records', 'admin_iso_records_manage' => 'Create and edit ISO records',
@@ -58,7 +59,7 @@ class PermissionSeeder extends Seeder
     public static function names(): array
     {
         return [
-            'admin_iso_catalog_list', 'admin_iso_catalog_manage', 'admin_iso_catalog_review', 'admin_iso_catalog_publish', 'admin_iso_catalog_import_export',
+            'admin_iso_catalog_list', 'admin_iso_catalog_manage', 'admin_iso_catalog_review', 'admin_iso_catalog_publish', 'admin_iso_catalog_import_export', 'admin_iso_catalog_migrate',
             'admin_iso_overlays_list', 'admin_iso_overlays_manage', 'admin_iso_overlays_publish',
             'admin_iso_content_list', 'admin_iso_content_manage',
             'admin_iso_records_list', 'admin_iso_records_manage', 'admin_iso_records_submit', 'admin_iso_records_review', 'admin_iso_records_approve', 'admin_iso_records_approve_override', 'admin_iso_records_rollback', 'admin_iso_records_publish', 'admin_iso_records_export', 'admin_iso_records_import',

@@ -2,6 +2,23 @@
 
 return [
     'navigation' => 'ISO Catalog', 'standards' => 'Standards', 'editions' => 'Editions', 'clauses' => 'Clauses', 'modules' => 'Modules',
+    'migration' => 'Legacy data migration',
+    'migration_backup' => [
+        'title' => 'M14.1 Pre-Migration Backup',
+        'description' => 'Creates a full mysqldump of the application database and a SHA-256 sidecar under storage/app/backups. No legacy record is changed.',
+        'database' => 'Database',
+        'database_help' => 'Only the configured application database is accepted.',
+        'create' => 'Create backup',
+        'created' => 'Backup created',
+        'size' => 'Size',
+        'bytes' => 'bytes',
+        'verified' => 'Verified',
+        'existing' => 'Existing backups',
+        'file' => 'File',
+        'created_at' => 'Created',
+        'empty' => 'No backups yet.',
+        'back' => 'Back to classification',
+    ],
     'field-groups' => 'Field groups', 'fields' => 'Fields', 'lookups' => 'Lookups', 'validation-rules' => 'Validation rules',
     'create' => 'Create', 'edit' => 'Edit', 'view' => 'View', 'delete' => 'Delete', 'save' => 'Save', 'cancel' => 'Cancel', 'back' => 'Back',
     'actions' => 'Actions', 'id' => 'ID', 'search' => 'Search', 'per_page' => 'Rows per page', 'no_rows' => 'No catalog entries found.', 'all_statuses' => 'All statuses',

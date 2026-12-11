@@ -45,3 +45,4 @@ Route::prefix('user')->middleware('auth:api')->group(function () {
 
 require __DIR__ . '/api_v1_units.php';
 require __DIR__ . '/api_v1_iso.php';
+require __DIR__ . '/api_v1_records.php';

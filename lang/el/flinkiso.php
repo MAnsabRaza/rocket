@@ -318,6 +318,7 @@ return array (
     'phone' => 'Η τιμή :field πρέπει να είναι έγκυρο τηλέφωνο.',
     'url' => 'Η τιμή :field πρέπει να είναι έγκυρο URL.',
     'max_length_255' => 'Απόσυρμα: χρησιμοποιήστε max_length με όριο 255.',
+    'calculated_value' => 'Η τιμή του :field πρέπει να ισούται με τον υπολογισμό του διακομιστή (:expected). Παρείχατε :actual. Κανόνας :rule_id.',
   ),
   'reports' => 
   array (

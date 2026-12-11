@@ -23,11 +23,12 @@
         <div class="json-row" data-json-row>
             @foreach ($properties as $propertyKey => $propertySchema)
                 <label>
-                    {{ $propertyKey }}
+                    <bdi class="technical-key">{{ $propertyKey }}</bdi>
                     @if (in_array($propertyKey, $requiredProperties, true)) <span aria-hidden="true">*</span>@endif
                     <input
                         type="{{ in_array($propertySchema['type'] ?? 'string', ['integer','number'], true) ? 'number' : ((($propertySchema['format'] ?? '') === 'date') ? 'date' : 'text') }}"
                         data-json-prop="{{ $propertyKey }}"
+                        @if (in_array($propertySchema['type'] ?? 'string', ['integer','number'], true)) class="numeric-ltr" @endif
                         @if (!empty($propertySchema['enum'])) data-json-enum="{{ implode(',', array_map('strval', (array)$propertySchema['enum'])) }}" @endif
                         @if (isset($propertySchema['minimum'])) min="{{ $propertySchema['minimum'] }}" @endif
                         @if (isset($propertySchema['maximum'])) max="{{ $propertySchema['maximum'] }}" @endif

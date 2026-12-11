@@ -471,6 +471,9 @@ $RECYCLE.BIN/
 !CODE_OF_CONDUCT.md
 !SECURITY.md
 !LICENSE.md
+!docs/M12_Client_Review_Fixes.md
+!docs/M12_Production_Configuration_Test.md
+!docs/M12_API_Acceptance_Coverage.md
 
 # ============================================
 # END OF GITIGNORE

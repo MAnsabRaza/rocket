@@ -59,6 +59,7 @@ return array (
     array (
       'title' => 'Environmental Aspects Register',
     ),
+    // M14.2 translations are additive in resources/translations/m14.
   ),
   'help' => 
   array (

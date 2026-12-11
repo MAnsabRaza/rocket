@@ -67,6 +67,7 @@ class M12TranslationTest extends TestCase
         $reserved = array_fill_keys($this->manifest, true);
         // M13.4 additive Greek keys are not pre-M12 baseline keys; exclude for 255-key regression.
         $m13_4Added = array_fill_keys([
+            'flinkiso.validation.calculated_value',
             'flinkiso.validation.currency',
             'flinkiso.validation.max_length_255',
             'flinkiso.validation.min_max',

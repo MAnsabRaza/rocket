@@ -23,10 +23,10 @@ class M13ValidationMessageTest extends TestCase
         $this->langPath = base_path('lang/en/flinkiso.php');
     }
 
-    /** V1: all 27 validation keys exist and are non-empty. */
+    /** V1: all 28 validation keys exist and are non-empty. */
     public function testV01AllValidationKeysPresentAndNonEmpty(): void
     {
-        $this->assertCount(27, array_diff(ValidationMessageSeeder::VALIDATION_KEYS, ['calculated_value']));
+        $this->assertCount(28, ValidationMessageSeeder::VALIDATION_KEYS);
         foreach (ValidationMessageSeeder::VALIDATION_KEYS as $key) {
             $full = 'flinkiso.validation.' . $key;
             $this->assertTrue(Lang::has($full), "Missing $full");
@@ -36,7 +36,7 @@ class M13ValidationMessageTest extends TestCase
         }
     }
 
-    /** V2: flagged VR-028 calculated_value key exists (absent from frozen M11 manifest). */
+    /** V2: VR-028 calculated_value is covered by the approved v1.4.2 manifest and translations. */
     public function testV02CalculatedValueKeyExists(): void
     {
         $this->assertContains('calculated_value', ValidationMessageSeeder::VALIDATION_KEYS);
@@ -201,10 +201,10 @@ class M13ValidationMessageTest extends TestCase
         $this->assertSame('Nonconformity Log', $enAfter['reports']['nonconformity']);
         $this->assertCount(141, $enAfter['help']);
 
-        // M13.2 flagged addition: flinkiso.validation.calculated_value (VR-028)
-        // Not in frozen manifest, but added in M13.2 and translated in M13.4
-        // Excluded from preservation regression as controlled scope extension
-        $this->assertFileExists(base_path('docs/M11_Greek_Coverage_Manifest_v1.4.1.csv'));
+        // The approved v1.4.2 manifest now includes the VR-028 key; M13 supplies its el/ar values.
+        $manifest = file_get_contents(base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv'));
+        $this->assertIsString($manifest);
+        $this->assertStringContainsString('flinkiso.validation.calculated_value', $manifest);
     }
 
     /** V9: no raw flinkiso.* key appears in rendered validation error or form/report HTML. */

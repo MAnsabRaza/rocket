@@ -318,6 +318,7 @@ return array (
     'phone' => 'يجب أن تكون قيمة :field رقم هاتف صالحًا.',
     'url' => 'يجب أن تكون قيمة :field عنوان URL صالحًا.',
     'max_length_255' => 'متقاعد: استخدم max_length بحد 255.',
+    'calculated_value' => 'يجب أن تساوي قيمة :field الحساب الذي أجراه الخادم (:expected). لقد أدخلت :actual. القاعدة :rule_id.',
   ),
   'reports' => 
   array (

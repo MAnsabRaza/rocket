@@ -100,6 +100,7 @@ class RecordRepository
             $locked = $this->scopedQuery($actor, 'admin_iso_records_approve')->whereKey($record->id)->lockForUpdate()->firstOrFail();
             $this->assertStatus($locked, [self::REVIEWED]);
             Gate::forUser($actor)->authorize('approve', [$locked, $overrideReason]);
+            $locked->record_data = $this->validateCalculatedValues((array) $locked->record_data, $locked->module->technical_key);
             $old = $locked->status;
             $locked->fill(['status' => self::APPROVED, 'common_approved_by' => $actor->getAuthIdentifier(), 'common_approval_date' => now()->toDateString()])->save();
             $selfOverride = (int)$locked->common_created_by === (int)$actor->getAuthIdentifier();
@@ -114,6 +115,8 @@ class RecordRepository
         return DB::transaction(function () use ($record, $actor) {
             $locked = $this->scopedQuery($actor, 'admin_iso_records_publish')->whereKey($record->id)->lockForUpdate()->firstOrFail();
             $this->assertStatus($locked, [self::APPROVED]);
+            $locked->record_data = $this->validateCalculatedValues((array) $locked->record_data, $locked->module->technical_key);
+            $locked->save();
             $next = (int)$locked->versions()->max('version_no') + 1;
             $snapshotData = $locked->record_data ?? [];
             $metadata = $this->metadataSnapshot($locked);
@@ -181,7 +184,7 @@ class RecordRepository
     {
         Gate::forUser($actor)->authorize('admin_iso_records_rollback');
         return DB::transaction(function () use ($record, $version, $actor) {
-            $locked = Record::query()->whereKey($record->id)->lockForUpdate()->firstOrFail();
+            $locked = $this->scopedQuery($actor, 'admin_iso_records_rollback')->whereKey($record->id)->lockForUpdate()->firstOrFail();
             if ((int)$version->record_id !== (int)$locked->id) throw new AuthorizationException('Version does not belong to this record.');
             $source = RecordVersion::query()->where('record_id', $locked->id)->whereKey($version->id)->firstOrFail();
             $old = $locked->status;
@@ -224,9 +227,14 @@ class RecordRepository
         $fields = IsoCatalogField::active()->where(fn($q) => $q->where('module_key', $moduleKey)->orWhere('module_key', 'ALL'))
             ->with(['validationRules', 'dependencies'])->get();
         if ($fields->isEmpty()) throw ValidationException::withMessages(['catalog' => 'No published active catalog fields are available for this module.']);
+        $allowed = array_fill_keys($fields->pluck('technical_key')->all(), true);
+        $unknown = array_values(array_filter(array_keys($data), fn ($key) => !isset($allowed[$key])));
+        if ($unknown) {
+            throw ValidationException::withMessages(['record_data' => 'Fields are not in the active catalog: ' . implode(', ', $unknown)]);
+        }
         $validated = $this->validation->validate(array_merge($common, $data), $fields, $moduleKey);
-        // Only normalize keys inside record_data; common fields are persisted on iso_records, not inside record_data.
-        return array_merge($data, array_intersect_key($validated, $data));
+        // Persist only values returned by the catalog validator; do not merge raw request values back in.
+        return array_intersect_key($validated, array_fill_keys(array_keys($data), true));
     }
 
     /** Workflow transitions re-verify VR-028 rather than trusting stored calculated values. */

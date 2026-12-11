@@ -11,6 +11,7 @@ use App\Http\Controllers\FlinkISO\Admin\Catalog\StandardController;
 use App\Http\Controllers\FlinkISO\Admin\Catalog\ValidationRuleController;
 use App\Http\Controllers\FlinkISO\RecordController;
 use App\Http\Controllers\FlinkISO\ReportController;
+use App\Http\Controllers\IsoCatalog\MigrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/flinkiso/catalog')
@@ -73,11 +74,33 @@ Route::prefix('admin/flinkiso/reports')->middleware(['auth','can:admin_iso_recor
 // M12.6: 8 frozen reports, 3 formats, permission-aware.
 Route::prefix('iso-catalog/reports')->middleware(['auth', 'can:admin_iso_records_export'])->as('iso-catalog.reports.')->group(function () {
     Route::get('/', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'index'])->name('index');
+
+    // M14.2: 3 additive reports. Registered before {reportId} so the static
+    // segments win. The frozen 8 M12.6 reports keep their own endpoints.
+    Route::get('/completeness', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'completeness'])->name('completeness');
+    Route::get('/completeness/export/{format}', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'completenessExport'])->name('completeness.export');
+    Route::get('/kpi', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'kpiThreshold'])->name('kpi');
+    Route::get('/kpi/export/{format}', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'kpiThresholdExport'])->name('kpi.export');
+    Route::get('/risk-summary', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'riskSummary'])->name('risk-summary');
+    Route::get('/risk-summary/export/{format}', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'riskSummaryExport'])->name('risk-summary.export');
+
     Route::get('/{reportId}', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'show'])->name('show');
     Route::get('/{reportId}/export/csv', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'exportCsv'])->name('export.csv');
     Route::get('/{reportId}/export/xlsx', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'exportXlsx'])->name('export.xlsx');
     Route::get('/{reportId}/export/pdf', [\App\Http\Controllers\IsoCatalog\ReportController::class, 'exportPdf'])->name('export.pdf');
 });
+
+// M14.1: legacy data migration utilities (classification, dry-run, backup, rollback).
+// The tools are additive; classification/dry-run/backup never change legacy rows.
+Route::prefix('iso-catalog/migration')
+    ->middleware(['auth', 'share', 'can:admin_iso_catalog_migrate'])
+    ->as('iso-catalog.migration.')
+    ->group(function () {
+        Route::get('/', [MigrationController::class, 'index'])->name('index');
+        Route::post('/dry-run', [MigrationController::class, 'dryRun'])->name('dry-run');
+        Route::post('/backup', [MigrationController::class, 'backup'])->name('backup');
+        Route::post('/rollback', [MigrationController::class, 'rollback'])->name('rollback');
+    });
 
 // M12.8: Catalog Administration CRUD (additive; existing admin/flinkiso/catalog routes untouched).
 Route::prefix('iso-catalog/admin')

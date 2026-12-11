@@ -156,5 +156,11 @@
     "flinkiso.fields.compenv_noncompliance_action": "Noncompliance Action",
     "flinkiso.fields.compenv_next_review_date": "Next Review Date",
     "flinkiso_catalog.no_rows": "No catalog entries found.",
-    "flinkiso_catalog.navigation": "ISO Catalog"
+    "flinkiso_catalog.navigation": "ISO Catalog",
+    "flinkiso.reports.rpt_completeness_01.title": "Field Completeness Report",
+    "flinkiso.reports.rpt_kpi_01.title": "KPI and Threshold Report",
+    "flinkiso.reports.rpt_risk_summary_01.title": "Risk Summary Report",
+    "flinkiso.pdf.pdf_completeness_report.header": "Field Completeness Report PDF",
+    "flinkiso.pdf.pdf_kpi_report.header": "KPI and Threshold Report PDF",
+    "flinkiso.pdf.pdf_risk_summary_report.header": "Risk Summary Report PDF"
 }

@@ -13,6 +13,7 @@ use Database\Seeders\M13\ValidationMessageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
+use PHPUnit\Framework\AssertionFailedError;
 use Tests\FlinkISOHelpers\GreekKeyChecksumCalculator;
 use Tests\TestCase;
 
@@ -33,7 +34,7 @@ class M13TranslationTest extends TestCase
         parent::setUp();
         $en = require base_path('lang/en/flinkiso.php');
         $this->englishValidation = array_map('strval', $en['validation']);
-        $this->validationKeys = array_values(array_diff(ValidationMessageSeeder::VALIDATION_KEYS, ['calculated_value']));
+        $this->validationKeys = ValidationMessageSeeder::VALIDATION_KEYS;
         $this->helpKeys = \Database\Seeders\M13\HelpTextSeeder::TECHNICAL_KEYS;
     }
 
@@ -145,6 +146,103 @@ class M13TranslationTest extends TestCase
         $this->assertStringContainsString('عدم المطابقة', json_encode($ar, JSON_UNESCAPED_UNICODE));
     }
 
+    /** T11 every required v1.4.2 manifest key is present in Greek and Arabic without English fallback. */
+    public function testT11AllRequiredManifestKeysHaveStrictLocaleTranslations(): void
+    {
+        $rows = $this->requiredManifestRows();
+        $this->assertCount(435, $rows, 'The approved v1.4.2 manifest must contain 435 required keys.');
+
+        $english = [
+            'flinkiso' => require base_path('lang/en/flinkiso.php'),
+            'iso_content' => require base_path('lang/en/iso_content.php'),
+        ];
+        $locales = [];
+        foreach (['el', 'ar'] as $locale) {
+            $locales[$locale] = [
+                'flinkiso' => require base_path("lang/$locale/flinkiso.php"),
+                'iso_content' => require base_path("lang/$locale/iso_content.php"),
+            ];
+        }
+
+        foreach ($rows as $row) {
+            [$namespace, $path] = explode('.', $row['key'], 2);
+            $englishValue = $this->nestedValue($english[$namespace] ?? [], $path);
+            $this->assertIsString($englishValue, "English source missing for {$row['key']}");
+
+            foreach (['el', 'ar'] as $locale) {
+                $localeValue = $this->nestedValue($locales[$locale][$namespace] ?? [], $path);
+                $this->assertLocalizedValue($englishValue, $localeValue, "$locale {$row['key']}");
+            }
+        }
+    }
+
+    /** T12 a missing raw locale entry fails the same assertion used by complete manifest coverage. */
+    public function testT12MissingTranslationCannotPassThroughEnglishFallback(): void
+    {
+        $greek = require base_path('lang/el/flinkiso.php');
+        unset($greek['validation']['calculated_value']); // Simulate removal from the locale file.
+        $missingGreekValue = $greek['validation']['calculated_value'] ?? null;
+
+        $this->expectException(AssertionFailedError::class);
+        $this->assertLocalizedValue(
+            $this->englishValidation['calculated_value'],
+            $missingGreekValue,
+            'el flinkiso.validation.calculated_value must fail when absent'
+        );
+    }
+
+    /** T13 the approved Greek VR-028 wording is present and distinct from English. */
+    public function testT13GreekCalculatedValueTranslation(): void
+    {
+        $el = require base_path('lang/el/flinkiso.php');
+        $value = $el['validation']['calculated_value'] ?? null;
+        $this->assertLocalizedValue($this->englishValidation['calculated_value'], $value, 'el flinkiso.validation.calculated_value');
+        $this->assertSame('Η τιμή του :field πρέπει να ισούται με τον υπολογισμό του διακομιστή (:expected). Παρείχατε :actual. Κανόνας :rule_id.', $value);
+    }
+
+    /** T14 the approved Arabic VR-028 wording is present and distinct from English. */
+    public function testT14ArabicCalculatedValueTranslation(): void
+    {
+        $ar = require base_path('lang/ar/flinkiso.php');
+        $value = $ar['validation']['calculated_value'] ?? null;
+        $this->assertLocalizedValue($this->englishValidation['calculated_value'], $value, 'ar flinkiso.validation.calculated_value');
+        $this->assertSame('يجب أن تساوي قيمة :field الحساب الذي أجراه الخادم (:expected). لقد أدخلت :actual. القاعدة :rule_id.', $value);
+    }
+
+    /** T15 the test is pinned to the approved manifest version and its frozen row counts. */
+    public function testT15ApprovedManifestVersionAndCounts(): void
+    {
+        $this->assertFileExists(base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv'));
+        $rows = $this->manifestRows();
+        $this->assertCount(446, $rows, 'The v1.4.2 manifest must contain 446 rows.');
+        $this->assertCount(435, array_filter($rows, fn (array $row) => ($row['status'] ?? '') === 'required_before_M12'));
+    }
+
+    /** T16 VR-028 is one of the 435 required keys in the approved manifest. */
+    public function testT16CalculatedValueIsRequiredByApprovedManifest(): void
+    {
+        $matches = array_values(array_filter(
+            $this->manifestRows(),
+            fn (array $row) => ($row['key'] ?? '') === 'flinkiso.validation.calculated_value'
+        ));
+        $this->assertCount(1, $matches);
+        $this->assertSame('required_before_M12', $matches[0]['status']);
+        $this->assertSame('flinkiso.validation', $matches[0]['namespace']);
+    }
+
+    /** T17 all three VR-028 messages preserve exactly the four required placeholders. */
+    public function testT17CalculatedValuePlaceholderSet(): void
+    {
+        $expected = ['actual', 'expected', 'field', 'rule_id'];
+        foreach (['en', 'el', 'ar'] as $locale) {
+            $tree = require base_path("lang/$locale/flinkiso.php");
+            preg_match_all('/:[a-z_]+/', $tree['validation']['calculated_value'] ?? '', $matches);
+            $placeholders = array_map(fn (string $placeholder) => substr($placeholder, 1), $matches[0]);
+            sort($placeholders);
+            $this->assertSame($expected, $placeholders, "$locale VR-028 placeholders");
+        }
+    }
+
     /** @param list<string> $keys */
     private function assertCoverage(string $locale, string $namespace, array $keys): void
     {
@@ -157,10 +255,59 @@ class M13TranslationTest extends TestCase
         }
     }
 
+    private function assertLocalizedValue($englishValue, $localeValue, string $message): void
+    {
+        $this->assertIsString($localeValue, "$message is missing from the raw locale file");
+        $this->assertNotSame('', trim($localeValue), "$message is empty");
+        $this->assertNotEquals($englishValue, $localeValue, "$message must not be concealed by English fallback");
+    }
+
+    /** @return list<array<string,string>> */
+    private function requiredManifestRows(): array
+    {
+        return array_values(array_filter(
+            $this->manifestRows(),
+            fn (array $row) => ($row['status'] ?? '') === 'required_before_M12'
+        ));
+    }
+
+    /** @return list<array<string,string>> */
+    private function manifestRows(): array
+    {
+        $path = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv');
+        $handle = fopen($path, 'rb');
+        $this->assertNotFalse($handle, 'Unable to open approved v1.4.2 Greek coverage manifest.');
+        $headers = fgetcsv($handle);
+        $this->assertIsArray($headers);
+        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $headers[0]);
+        $required = [];
+        while (($values = fgetcsv($handle)) !== false) {
+            $this->assertCount(count($headers), $values, 'Malformed row in approved v1.4.2 manifest.');
+            $row = array_combine($headers, $values);
+            $required[] = $row;
+        }
+        fclose($handle);
+
+        return $required;
+    }
+
+    /** Resolve a raw dotted locale key without invoking Laravel's locale fallback. */
+    private function nestedValue(array $tree, string $path)
+    {
+        foreach (explode('.', $path) as $segment) {
+            if (!is_array($tree) || !array_key_exists($segment, $tree)) {
+                return null;
+            }
+            $tree = $tree[$segment];
+        }
+
+        return $tree;
+    }
+
     /** @return list<string> */
     private function manifest(): array
     {
-        $keys = []; $handle = fopen(base_path('docs/M11_Greek_Coverage_Manifest_v1.4.1.csv'), 'rb');
+        $keys = []; $handle = fopen(base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv'), 'rb');
         $headers = fgetcsv($handle); $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
         while (($values = fgetcsv($handle)) !== false) {
             if (count($values) !== count($headers)) continue;

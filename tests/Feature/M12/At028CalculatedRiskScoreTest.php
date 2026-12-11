@@ -83,6 +83,26 @@ class At028CalculatedRiskScoreTest extends TestCase
         }
     }
 
+    public function testAt028RejectsFractionalScoresAndScaleInputs(): void
+    {
+        foreach ([20.9, 20.1] as $fractionalScore) {
+            $payload = $this->riskRegister();
+            $payload['risk_score'] = $fractionalScore;
+            $this->assertValidationFailure(fn () => $this->engine->validate([$this->riskField->technical_key => [$payload]], [$this->riskField], 'planning'));
+        }
+
+        $payload = $this->riskRegister();
+        $payload['likelihood'] = 4.5;
+        $this->assertValidationFailure(fn () => $this->engine->validate([$this->riskField->technical_key => [$payload]], [$this->riskField], 'planning'));
+    }
+
+    public function testAt028RejectsInvalidRegisterElementsInsteadOfFilteringThem(): void
+    {
+        $this->assertValidationFailure(fn () => $this->engine->validate([
+            $this->riskField->technical_key => [$this->riskRegister(), 'discard-me'],
+        ], [$this->riskField], 'planning'));
+    }
+
     /** Workflow transitions re-verify stored calculated values. */
     public function testAt028WorkflowRejectsTamperedStoredRegister(): void
     {
@@ -103,6 +123,37 @@ class At028CalculatedRiskScoreTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(RecordRepository::class)->submit($record, $actor);
+    }
+
+    public function testAt028ApprovalAndPublicationRejectTamperedStoredRegisters(): void
+    {
+        $module = IsoCatalogModule::where('technical_key', 'planning')->firstOrFail();
+        $standard = IsoCatalogStandard::where('code', 'ISO9001')->firstOrFail();
+        $edition = IsoCatalogEdition::where('standard_id', $standard->id)->where('version_year', 2026)->firstOrFail();
+        $actor = User::forceCreate(['id' => 1, 'full_name' => 'Admin', 'role_name' => 'admin', 'role_id' => 1, 'email' => 'admin@example.test', 'password' => 'x', 'status' => 'active', 'created_at' => time()]);
+        // Separate creator so approval is not a self-approval (VR-027) and the FK is satisfied.
+        $creator = User::forceCreate(['id' => 2, 'full_name' => 'Creator', 'role_name' => 'admin', 'role_id' => 1, 'email' => 'creator@example.test', 'password' => 'x', 'status' => 'active', 'created_at' => time()]);
+
+        foreach ([['reviewed', 'approve'], ['approved', 'publish']] as [$status, $operation]) {
+            $record = Record::create([
+                'technical_key' => 'RISK-AT028-' . $operation, 'module_id' => $module->id, 'standard_id' => $standard->id,
+                'edition_id' => $edition->id, 'status' => $status,
+                'record_data' => ['plan_risk_register' => [$this->riskRegister()]],
+                'common_created_by' => $creator->id, 'common_version' => '1', 'common_created_date' => now(), 'common_responsible_person' => $actor->id,
+            ]);
+            DB::table('iso_records')->where('id', $record->id)->update([
+                'record_data' => json_encode(['plan_risk_register' => [array_merge($this->riskRegister(), ['risk_score' => 99])]]),
+            ]);
+
+            try {
+                if ($operation === 'approve') app(RecordRepository::class)->approve($record, $actor);
+                else app(RecordRepository::class)->publish($record, $actor);
+                $this->fail("{$operation} must reject a tampered VR-028 value");
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey('plan_risk_register', $exception->errors());
+            }
+            $this->assertSame($status, $record->fresh()->status);
+        }
     }
 
     /** @return array<string,mixed> */
@@ -162,6 +213,16 @@ class At028CalculatedRiskScoreTest extends TestCase
     private function actor(): User
     {
         return User::forceCreate(['id' => 1, 'full_name' => 'Admin', 'role_name' => 'admin', 'role_id' => 1, 'email' => 'admin@example.test', 'password' => 'x', 'status' => 'active', 'created_at' => time()]);
+    }
+
+    private function assertValidationFailure(callable $operation): void
+    {
+        try {
+            $operation();
+            $this->fail('Expected a validation failure.');
+        } catch (ValidationException $exception) {
+            $this->assertNotEmpty($exception->errors());
+        }
     }
 
     /** @return array<string,mixed> */

@@ -18,5 +18,11 @@
     "flinkiso.reports.generated_by": "تم الإنشاء بواسطة",
     "flinkiso.reports.confidential": "سري",
     "flinkiso_catalog.no_rows": "لا توجد إدخالات في الكتالوج.",
-    "flinkiso_catalog.navigation": "كتالوج ISO"
+    "flinkiso_catalog.navigation": "كتالوج ISO",
+    "flinkiso.reports.rpt_completeness_01.title": "تقرير اكتمال الحقول",
+    "flinkiso.reports.rpt_kpi_01.title": "تقرير مؤشرات الأداء والحدود",
+    "flinkiso.reports.rpt_risk_summary_01.title": "تقرير ملخص المخاطر",
+    "flinkiso.pdf.pdf_completeness_report.header": "PDF تقرير اكتمال الحقول",
+    "flinkiso.pdf.pdf_kpi_report.header": "PDF تقرير مؤشرات الأداء والحدود",
+    "flinkiso.pdf.pdf_risk_summary_report.header": "PDF تقرير ملخص المخاطر"
 }

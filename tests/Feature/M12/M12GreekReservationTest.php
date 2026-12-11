@@ -69,6 +69,8 @@ class M12GreekReservationTest extends TestCase
     {
         // M13.4 additive Greek keys not in frozen M11 manifest; M12 baseline remains 422.
         return [
+            // M13.2 flagged addition approved by the v1.4.2 manifest (VR-028).
+            'flinkiso.validation.calculated_value',
             'flinkiso.validation.currency',
             'flinkiso.validation.max_length_255',
             'flinkiso.validation.min_max',

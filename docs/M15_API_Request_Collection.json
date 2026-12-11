@@ -1,0 +1,170 @@
+{
+  "info": {
+    "name": "FlinkISO v2 M15 API verification",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "M15.5 handover. Test environment only. No production."
+  },
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "https://test.example.test/api/v1"
+    },
+    {
+      "key": "ADMIN_URL",
+      "value": "https://test.example.test"
+    },
+    {
+      "key": "TOKEN",
+      "value": ""
+    },
+    {
+      "key": "MODULE_ID",
+      "value": "1"
+    },
+    {
+      "key": "STANDARD_ID",
+      "value": "1"
+    },
+    {
+      "key": "EDITION_ID",
+      "value": "1"
+    },
+    {
+      "key": "RECORD_ID",
+      "value": "1"
+    },
+    {
+      "key": "OVERLAY_CODE",
+      "value": "default_iso_pack"
+    }
+  ],
+  "item": [
+    {
+      "name": "Create record (VR-028 valid)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{BASE_URL}}/records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"module_id\": 1,\n  \"standard_id\": 1,\n  \"edition_id\": 1,\n  \"technical_key\": \"M15-SAMPLE-001\",\n  \"common_department\": \"1\",\n  \"common_responsible_person\": 1,\n  \"common_risk_level\": \"low\",\n  \"record_data\": {}\n}"
+        }
+      }
+    },
+    {
+      "name": "Create planning record with valid VR-028",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{BASE_URL}}/records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"module_id\": 1,\n  \"standard_id\": 1,\n  \"edition_id\": 1,\n  \"technical_key\": \"M15-PLAN-001\",\n  \"common_risk_level\": \"low\",\n  \"record_data\": {\n    \"plan_quality_objective\": \"Improve safety\",\n    \"plan_risk_register\": [\n      {\n        \"risk_id\": \"R1\",\n        \"description\": \"Risk\",\n        \"likelihood\": 2,\n        \"impact\": 2,\n        \"risk_score\": 4,\n        \"risk_level\": \"low\",\n        \"owner\": \"QA\",\n        \"status\": \"open\"\n      }\n    ]\n  },\n  \"common_department\": \"1\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Create planning record with invalid VR-028 (atomic reject)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{BASE_URL}}/records",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"module_id\": 1,\n  \"standard_id\": 1,\n  \"edition_id\": 1,\n  \"technical_key\": \"M15-BAD-RISK\",\n  \"record_data\": {\n    \"plan_quality_objective\": \"x\",\n    \"plan_risk_register\": [\n      {\n        \"risk_id\": \"R1\",\n        \"description\": \"Risk\",\n        \"likelihood\": 4,\n        \"impact\": 5,\n        \"risk_score\": 12,\n        \"risk_level\": \"high\",\n        \"owner\": \"QA\",\n        \"status\": \"open\"\n      }\n    ]\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Update record",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{BASE_URL}}/records/{{RECORD_ID}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"record_data\": {}\n}"
+        }
+      }
+    },
+    {
+      "name": "ISO overlays",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          }
+        ],
+        "url": "{{BASE_URL}}/iso-overlays"
+      }
+    },
+    {
+      "name": "ISO overlay",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          }
+        ],
+        "url": "{{BASE_URL}}/iso-overlays/{{OVERLAY_CODE}}"
+      }
+    },
+    {
+      "name": "ISO overlay version",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{TOKEN}}"
+          }
+        ],
+        "url": "{{BASE_URL}}/iso-overlays/{{OVERLAY_CODE}}/versions/1"
+      }
+    }
+  ]
+}

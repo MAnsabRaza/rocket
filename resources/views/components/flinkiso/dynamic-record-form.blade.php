@@ -8,6 +8,16 @@
     data-catalog-version-id="{{ $catalogVersionId ?? '' }}"
     data-release-version="{{ $releaseVersion }}"
 >
+    @if ($dir === 'rtl')
+        <style>
+            .flinkiso-dynamic-record-form[dir="rtl"] .technical-key,
+            .flinkiso-dynamic-record-form[dir="rtl"] .numeric-ltr,
+            .flinkiso-dynamic-record-form[dir="rtl"] input[type="number"] {
+                direction: ltr;
+                unicode-bidi: isolate;
+            }
+        </style>
+    @endif
     <div class="form-header">
         <label class="sr-only" for="flinkiso-locale">{{ __('flinkiso_catalog.choose') }}</label>
         <select name="locale" id="flinkiso-locale" data-locale-switcher data-flinkiso-locale>
@@ -51,6 +61,9 @@
                     <label for="flinkiso-field-{{ $key }}">
                         {{ $label($field) }}
                         @if ($required) <span aria-hidden="true">*</span>@endif
+                        @if ($dir === 'rtl')
+                            <span class="sr-only"><bdi class="technical-key">{{ $key }}</bdi></span>
+                        @endif
                     </label>
 
                     @if ($protected)
@@ -131,6 +144,7 @@
                             @if ($maxLength($field)) maxlength="{{ $maxLength($field) }}" @endif
                             @if ($field->data_type === 'integer') step="1" @endif
                             @if ($field->data_type === 'decimal') step="0.0001" @endif
+                            @if ($field->data_type === 'integer' || $field->data_type === 'decimal') class="numeric-ltr" @endif
                             @if ($required) required @endif
                             @if ($protected) readonly aria-readonly="true" @endif
                             aria-describedby="{{ $helpId }} {{ $errorId }}"

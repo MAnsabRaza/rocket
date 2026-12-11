@@ -6,12 +6,16 @@ use App\Models\Order;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\IsoCatalogModule;
+use App\Services\IsoCatalog\ValidationEngine;
 use App\Observers\BookingObserver;
 use App\Observers\OrderObserver;
 use App\Observers\ProductObserver;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,6 +32,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->app->singleton(ValidationEngine::class, function () {
+            return new ValidationEngine(function (string $fieldKey, ?string $moduleKey, mixed $value, ?int $recordId, array $scope): bool {
+                if (!preg_match('/^[A-Za-z0-9_.-]+$/D', $fieldKey)) return true;
+
+                $query = DB::table('iso_records');
+                if (in_array('module', $scope, true)) {
+                    $moduleId = $moduleKey !== null
+                        ? IsoCatalogModule::where('technical_key', $moduleKey)->value('id')
+                        : null;
+                    if ($moduleId === null) return false;
+                    $query->where('module_id', $moduleId);
+                }
+                if (in_array('organisation', $scope, true) && Schema::hasColumn('iso_records', 'organisation_id')) {
+                    $user = Auth::user();
+                    $organisationId = $user?->organisation_id ?? $user?->organization_id ?? null;
+                    if ($organisationId !== null) $query->where('organisation_id', $organisationId);
+                }
+                if ($recordId !== null) $query->where('id', '<>', $recordId);
+
+                $jsonPath = '$."' . $fieldKey . '"';
+                return $query->whereRaw('JSON_UNQUOTE(JSON_EXTRACT(record_data, ?)) = ?', [$jsonPath, (string) $value])->exists();
+            });
+        });
         $this->app->singleton(\App\Services\IsoCatalog\CatalogCache::class);
         $this->app->bind(\App\Repositories\FlinkISO\Contracts\LookupRepositoryInterface::class, \App\Repositories\FlinkISO\LookupRepository::class);
         $this->app->bind(\App\Repositories\FlinkISO\Contracts\RecordValueRepositoryInterface::class, \App\Repositories\FlinkISO\RecordValueRepository::class);

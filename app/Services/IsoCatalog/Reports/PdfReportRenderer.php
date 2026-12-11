@@ -8,13 +8,17 @@ use Illuminate\Support\Str;
 use Mpdf\Mpdf;
 use RuntimeException;
 
-/** M12.6 PDF rendering for the 7 frozen templates via mPDF (existing Rocket PDF choice). */
+/** M12.6 PDF rendering for the 7 frozen templates via mPDF, enhanced by M14.3 branding/metadata. */
 class PdfReportRenderer
 {
+    public function __construct(
+        private readonly PdfViewContextBuilder $contextBuilder,
+    ) {}
+
     public function render(array $payload, User $user): string
     {
         $definition = ReportRegistry::REPORTS[$payload['report_id']] ?? throw new RuntimeException('Unknown M12.6 report.');
-        $template = ReportRegistry::pdfTemplates()[$definition['pdf']] ?? throw new RuntimeException('Unknown M12.6 PDF template.');
+        $template = PdfTemplateRegistry::view((string) $definition['pdf']);
         $locale = app()->getLocale();
         $rtl = $locale === 'ar';
         $landscape = ($definition['orientation'] ?? 'landscape') === 'landscape';
@@ -29,12 +33,7 @@ class PdfReportRenderer
         ]);
         $mpdf->SetDirectionality($rtl ? 'rtl' : 'ltr');
 
-        $viewData = $payload + [
-            'locale' => $locale, 'rtl' => $rtl, 'landscape' => $landscape,
-            'user_name' => $user->full_name ?? $user->name ?? '',
-            'organization' => $this->organizationName(),
-            'confidentiality' => $this->translate('flinkiso.reports.confidential', 'Confidential'),
-        ];
+        $viewData = $this->viewData($payload, $user);
         $mpdf->SetHTMLHeader(view('reports.pdf.common-header', $viewData)->render());
         $mpdf->SetHTMLFooter(view('reports.pdf.common-footer', $viewData)->render());
         $mpdf->AliasNbPages();
@@ -47,17 +46,12 @@ class PdfReportRenderer
         return $path;
     }
 
-    private function organizationName(): string
+    /** Exposed for B2/B5/B6 tests and for callers that inspect header/footer data. */
+    public function viewData(array $payload, User $user): array
     {
-        $settings = function_exists('getGeneralSettings') ? (array) getGeneralSettings() : [];
-        return (string) ($settings['site_name'] ?? config('app.name'));
-    }
+        $definition = ReportRegistry::REPORTS[$payload['report_id']] ?? null;
+        $landscape = ($definition['orientation'] ?? 'landscape') === 'landscape';
 
-    private function translate(string $key, string $fallback): string
-    {
-        $value = __($key);
-        if ($value === $key || trim((string) $value) === '') $value = __($key, [], 'en');
-        if ($value === $key || trim((string) $value) === '') return $fallback;
-        return (string) $value;
+        return $this->contextBuilder->build($payload, $user, $landscape);
     }
 }

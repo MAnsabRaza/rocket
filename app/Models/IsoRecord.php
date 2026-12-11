@@ -66,6 +66,7 @@ class IsoRecord extends Record
         });
     }
 
+    public function signatures() { return $this->hasMany(\App\Models\IsoRecordSignature::class, 'record_id'); }
     public function scopeCommonStatus(Builder $query, string $status): Builder { return $query->where('common_status', $status)->where('status', $status); }
 
     /** Human-readable state; `status` remains canonical, `common_status` mirrors it. */

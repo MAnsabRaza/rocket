@@ -103,11 +103,10 @@ class ValidationEngine
             $params = $this->calculatedParams($field);
             if ($params === null) continue;
             $key = $field->technical_key;
-            $items = $this->registerItems($data[$key] ?? null);
+            $items = $this->registerItems($data[$key] ?? null, $key);
             if (!$items) continue;
             $messages = [];
             foreach ($items as $index => &$item) {
-                if (!is_array($item)) continue;
                 $mismatches = $this->calculatedMismatches($item, $params, $key);
                 if ($mismatches) {
                     $messages = array_merge($messages, $mismatches);
@@ -123,12 +122,24 @@ class ValidationEngine
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function registerItems($value): array
+    private function registerItems($value, string $fieldKey = 'record_data'): array
     {
-        if (is_string($value)) $value = json_decode($value, true);
-        if (!is_array($value)) return [];
+        // An absent register is not an error: VR-028 only applies when values exist.
+        if ($value === null) return [];
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                throw ValidationException::withMessages([$fieldKey => 'Register must contain valid JSON: ' . json_last_error_msg()]);
+            }
+        }
+        if (!is_array($value)) throw ValidationException::withMessages([$fieldKey => 'Register must be an array of objects.']);
         if (!array_is_list($value)) $value = [$value];
-        return array_values(array_filter($value, 'is_array'));
+        foreach ($value as $index => $item) {
+            if (!is_array($item) || ($item !== [] && array_is_list($item))) {
+                throw ValidationException::withMessages([$fieldKey => "Register item {$index} must be an object; non-object entries are rejected."]);
+            }
+        }
+        return array_values($value);
     }
 
     private function calculatedParams(IsoCatalogField $field): ?array
@@ -174,10 +185,12 @@ class ValidationEngine
         $impactScale = max(1, (int)($params['impact_scale'] ?? 5));
         $messages = [];
 
-        if ((int)$item['likelihood'] < 1 || (int)$item['likelihood'] > $scale) {
+        $likelihood = (float) $item['likelihood'];
+        $impact = (float) $item['impact'];
+        if (floor($likelihood) !== $likelihood || $likelihood < 1 || $likelihood > $scale) {
             $messages[] = $this->message('calculated_value', ['field' => $this->fieldLabel($field ?: 'likelihood'), 'rule_id' => 'VR-028', 'expected' => '1..' . $scale, 'actual' => (string)$item['likelihood']]);
         }
-        if ((int)$item['impact'] < 1 || (int)$item['impact'] > $impactScale) {
+        if (floor($impact) !== $impact || $impact < 1 || $impact > $impactScale) {
             $messages[] = $this->message('calculated_value', ['field' => $this->fieldLabel($field ?: 'impact'), 'rule_id' => 'VR-028', 'expected' => '1..' . $impactScale, 'actual' => (string)$item['impact']]);
         }
 
@@ -188,7 +201,9 @@ class ValidationEngine
             if (!array_key_exists($name, $item)) continue;
             $actual = $item[$name];
             $wanted = $expected[$name] ?? null;
-            $same = is_int($wanted) || is_float($wanted) ? (int)$actual === (int)$wanted : (string)$actual === (string)$wanted;
+            $same = (is_int($wanted) || is_float($wanted))
+                ? ((is_int($actual) || is_float($actual) || (is_string($actual) && is_numeric($actual))) && (float)$actual === (float)$wanted)
+                : $actual === $wanted;
             if (!$same) {
                 $wantedSummary = is_scalar($wanted) || $wanted === null ? (string)$wanted : json_encode($wanted);
                 if ($name === 'risk_score' && isset($expected['risk_score'], $expected['risk_level'])) {
@@ -246,27 +261,27 @@ class ValidationEngine
             case 'VR-004': $format = (string)($p['format'] ?? 'Y-m-d'); $rules[] = function ($attribute, $value, $fail) use ($format) { if (!$this->validDate((string)$value, $format)) $fail($this->message('date_valid', ['field' => $this->fieldLabel($attribute), 'format' => $format])); }; break;
             case 'VR-005': $lookupKey = (string)($p['lookup_set'] ?? ''); $activeOnly = (bool)($p['active_only'] ?? true); $rules[] = function ($attribute, $value, $fail) use ($lookupKey, $activeOnly) { $q = DB::table('iso_catalog_lookup_values')->join('iso_catalog_lookups', 'iso_catalog_lookups.id', '=', 'iso_catalog_lookup_values.lookup_id')->where('iso_catalog_lookups.technical_key', $lookupKey)->where('iso_catalog_lookup_values.value_key', (string)$value); if ($activeOnly) $q->where('iso_catalog_lookups.is_active', true)->where('iso_catalog_lookup_values.is_active', true); if (!$q->exists()) $fail($this->message('valid_lookup', ['field' => $this->fieldLabel($attribute), 'lookup_set' => $lookupKey])); }; break;
             case 'VR-006': $rules[] = 'integer'; if (isset($p['min'])) $rules[] = 'min:' . $p['min']; if (isset($p['max'])) $rules[] = 'max:' . $p['max']; break;
-            case 'VR-007': $scale = max(0, min(12, (int)($p['scale'] ?? 4))); $rules[] = 'numeric'; $rules[] = function ($attribute, $value, $fail) use ($scale) { if (is_numeric($value) && strlen(rtrim(substr(strrchr((string)$value, '.') ?: '', 1), '0')) > $scale) $fail($this->message('decimal_precision', ['field' => $this->fieldLabel($attribute), 'scale' => $scale, 'precision' => max(18, (int)($p['precision'] ?? 18))])); }; break;
+            case 'VR-007': $scale = max(0, min(12, (int)($p['scale'] ?? 4))); $precision = max(18, (int)($p['precision'] ?? 18)); $rules[] = 'numeric'; $rules[] = function ($attribute, $value, $fail) use ($scale, $precision) { if (is_numeric($value) && strlen(rtrim(substr(strrchr((string)$value, '.') ?: '', 1), '0')) > $scale) $fail($this->message('decimal_precision', ['field' => $this->fieldLabel($attribute), 'scale' => $scale, 'precision' => $precision])); }; break;
             case 'VR-008': $rules[] = 'email'; if (isset($p['max'])) $rules[] = 'max:' . (int)$p['max']; break;
             case 'VR-009': $pattern = (string)($p['pattern'] ?? '^[A-Za-z0-9._-]+$'); if (strlen($pattern) > 200 || @preg_match('/' . str_replace('/', '\\/', $pattern) . '/D', '') === false) throw new InvalidArgumentException('Invalid catalog key-format pattern.'); $rules[] = 'regex:/' . str_replace('/', '\\/', $pattern) . '/D'; if (isset($p['max'])) $rules[] = 'max:' . (int)$p['max']; break;
             case 'VR-010': $rules[] = function ($attribute, $value, $fail) use ($p) { $files = is_array($value) ? $value : [$value]; if (count($files) > (int)($p['max_files'] ?? 5)) { $fail($this->message('attachment', ['field' => $this->fieldLabel($attribute), 'allowed_mime' => implode('; ', (array)($p['allowed_mime'] ?? [])), 'max_size_mb' => (int)($p['max_size_mb'] ?? 20), 'max_files' => (int)($p['max_files'] ?? 5)])); return; } foreach ($files as $file) { if ($file instanceof \Illuminate\Http\UploadedFile && ($file->getSize() > (int)($p['max_size_mb'] ?? 20) * 1024 * 1024 || !in_array($file->getMimeType(), (array)($p['allowed_mime'] ?? []), true))) { $fail($this->message('attachment', ['field' => $this->fieldLabel($attribute), 'allowed_mime' => implode('; ', (array)($p['allowed_mime'] ?? [])), 'max_size_mb' => (int)($p['max_size_mb'] ?? 20), 'max_files' => (int)($p['max_files'] ?? 5)])); return; } } }; break;
             case 'VR-011': if (($p['unit'] ?? '') === 'items') $rules[] = 'array'; else $rules[] = 'string'; if (isset($p['min'])) $rules[] = 'min:' . $p['min']; if (isset($p['max'])) $rules[] = 'max:' . $p['max']; break;
             case 'VR-012': case 'VR-013': if ($id === 'VR-013' && !empty($p['condition']) && $this->evaluateExpression((string)$p['condition'], $data, $module)) $rules[] = 'required'; break;
             case 'VR-014': break; // retired in M11; never enforce separately
-            case 'VR-015': $timezone = (string)($p['timezone'] ?? config('app.timezone')); $allowToday = (bool)($p['allow_today'] ?? true); $rules[] = function ($attribute, $value, $fail) use ($timezone, $allowToday) { try { $date = \Carbon\Carbon::parse($value, $timezone)->startOfDay(); $today = now($timezone)->startOfDay(); if ($date->greaterThan($today) || (!$allowToday && $date->equalTo($today))) $fail($this->message('date_not_future', ['field' => $this->fieldLabel($attribute), 'today' => now($timezone)->toDateString(), 'timezone' => $timezone])); } catch (\Throwable $e) { $fail($this->message('date_valid', ['field' => $this->fieldLabel($attribute), 'format' => $format])); } }; break;
+            case 'VR-015': $timezone = $this->resolveTimezone((string)($p['timezone'] ?? config('app.timezone', 'UTC'))); $allowToday = (bool)($p['allow_today'] ?? true); $format = (string)($p['format'] ?? 'Y-m-d'); $rules[] = function ($attribute, $value, $fail) use ($timezone, $allowToday, $format) { try { $date = \Carbon\Carbon::parse($value, $timezone)->startOfDay(); $today = now($timezone)->startOfDay(); if ($date->greaterThan($today) || (!$allowToday && $date->equalTo($today))) $fail($this->message('date_not_future', ['field' => $this->fieldLabel($attribute), 'today' => now($timezone)->toDateString(), 'timezone' => $timezone])); } catch (\Throwable $e) { $fail($this->message('date_valid', ['field' => $this->fieldLabel($attribute), 'format' => $format])); } }; break;
             case 'VR-016': $rules[] = 'numeric'; $rules[] = 'between:' . ($p['scale_min'] ?? 0) . ',' . ($p['scale_max'] ?? 100); break;
             case 'VR-017': $rules[] = 'numeric'; $rules[] = 'between:' . ($p['min'] ?? 0) . ',' . ($p['max'] ?? 100); break;
             case 'VR-018': $format = (string)($p['format'] ?? 'Y-m-d'); $rules[] = 'date_format:' . $format; $messages[$key . '.date_format'] = $this->message('iso_date', ['field' => $this->fieldLabel($key)]); break;
             case 'VR-019': $rules[] = 'numeric'; if (isset($p['min'])) $rules[] = 'min:' . $p['min']; break;
             case 'VR-020': $rules[] = function ($attribute, $value, $fail) use ($p) { $q = DB::table('users')->where('users.id', $value); if (Schema::hasColumn('users', 'status')) $q->where('users.status', 'active'); $roles = (array)($p['allowed_roles'] ?? []); if ($roles) $q->join('roles', 'roles.id', '=', 'users.role_id')->whereIn('roles.name', $roles); if (!$q->exists()) $fail($this->message('role_scoped_user', ['field' => $this->fieldLabel($attribute), 'allowed_roles' => implode(', ', $roles)])); }; break;
-            case 'VR-021': $reference = (string)($p['reference_field'] ?? ''); $equal = (bool)($p['allow_equal'] ?? true); $rules[] = function ($attribute, $value, $fail) use ($data, $reference, $equal) { if (!$this->hasValue($value) || !$this->hasValue($data[$reference] ?? null)) return; try { $a = \Carbon\Carbon::parse($value); $b = \Carbon\Carbon::parse($data[$reference]); if ($equal ? $a->lt($b) : $a->lte($b)) $fail($this->message('date_order', ['field' => $this->fieldLabel($attribute), 'reference_field' => $this->fieldLabel($reference), 'reference_date' => (string)($data[$reference] ?? '')])); } catch (\Throwable $e) { $fail($this->message('date_valid', ['field' => $this->fieldLabel($attribute), 'format' => $format])); } }; break;
+            case 'VR-021': $reference = (string)($p['reference_field'] ?? ''); $equal = (bool)($p['allow_equal'] ?? true); $format = (string)($p['format'] ?? 'Y-m-d'); $rules[] = function ($attribute, $value, $fail) use ($data, $reference, $equal, $format) { if (!$this->hasValue($value) || !$this->hasValue($data[$reference] ?? null)) return; try { $a = \Carbon\Carbon::parse($value); $b = \Carbon\Carbon::parse($data[$reference]); if ($equal ? $a->lt($b) : $a->lte($b)) $fail($this->message('date_order', ['field' => $this->fieldLabel($attribute), 'reference_field' => $this->fieldLabel($reference), 'reference_date' => (string)($data[$reference] ?? '')])); } catch (\Throwable $e) { $fail($this->message('date_valid', ['field' => $this->fieldLabel($attribute), 'format' => $format])); } }; break;
             case 'VR-022': $scope = (array)($p['unique_scope'] ?? ['module', 'organisation']); $rules[] = function ($attribute, $value, $fail) use ($key, $module, $recordId, $scope) { if (!$this->uniqueValueExists) { $fail($this->message('unique_in_scope', ['field' => $this->fieldLabel($attribute), 'scope' => implode(', ', $scope)])); return; } if (($this->uniqueValueExists)($key, $module, $value, $recordId, $scope)) $fail($this->message('unique_in_scope', ['field' => $this->fieldLabel($attribute), 'scope' => implode(', ', $scope)])); }; break;
-            case 'VR-023': $max = (int)($p['max_bytes'] ?? 1048576); $rules[] = function ($attribute, $value, $fail) use ($max) { $decoded = is_array($value) ? $value : json_decode((string)$value, true); if (!is_array($decoded) || strlen(json_encode($decoded)) > $max) $fail($this->message('json_schema', ['field' => $this->fieldLabel($attribute), 'schema_ref' => '', 'schema_version' => '', 'error' => 'invalid JSON'])); }; break;
+            case 'VR-023': $rules[] = function ($attribute, $value, $fail) use ($field, $p) { $errors = $this->jsonSchemaErrors($field, $p, $value); if ($errors) $fail($this->message('json_schema', ['field' => $this->fieldLabel($attribute), 'schema_ref' => (string)($p['schema_ref'] ?? ''), 'schema_version' => (string)($p['schema_version'] ?? ''), 'error' => implode('; ', array_slice($errors, 0, 5))])); }; break;
             case 'VR-024': $rules[] = 'regex:/^[0-9+(). -]{5,32}$/'; break;
             case 'VR-025': $rules[] = 'url'; break;
             case 'VR-026': $target = (string)($p['target'] ?? ''); $table = ['users' => 'users', 'departments' => 'departments', 'processes' => 'processes'][$target] ?? null; $rules[] = function ($attribute, $value, $fail) use ($table, $p, $target) { if (!$table) { $fail($this->message('valid_relation', ['field' => $this->fieldLabel($attribute), 'target' => $target])); return; } $q = DB::table($table)->where('id', $value); if (($p['active_only'] ?? true) && DB::getSchemaBuilder()->hasColumn($table, 'is_active')) $q->where('is_active', true); if (DB::getSchemaBuilder()->hasColumn($table, 'deleted_at')) $q->whereNull('deleted_at'); if (!$q->exists()) $fail($this->message('valid_relation', ['field' => $this->fieldLabel($attribute), 'target' => $table ?: $target])); }; break;
             case 'VR-027': $reference = (string)($p['reference_field'] ?? 'common_created_by'); $rules[] = function ($attribute, $value, $fail) use ($data, $reference) { if ($this->hasValue($value) && (string)$value === (string)($data[$reference] ?? null)) { $fail($this->message('different_user', ['field' => $this->fieldLabel($attribute), 'reference_field' => $this->fieldLabel($reference), 'reason_min_length' => 10])); } }; break;
-            case 'VR-028': $rules[] = function ($attribute, $value, $fail) use ($p, $key) { foreach ($this->registerItems($value) as $item) { foreach ($this->calculatedMismatches($item, $p, $key) as $message) $fail($message); } }; break;
+            case 'VR-028': $rules[] = function ($attribute, $value, $fail) use ($p, $key) { foreach ($this->registerItems($value, $key) as $item) { foreach ($this->calculatedMismatches($item, $p, $key) as $message) $fail($message); } }; break;
             default: throw new InvalidArgumentException("Unsupported catalog validation rule {$id}.");
         }
     }
@@ -330,6 +345,74 @@ class ValidationEngine
     {
         $date = \DateTime::createFromFormat('!' . $format, $value);
         return $date !== false && $date->format($format) === $value;
+    }
+
+    private function resolveTimezone(string $timezone): string
+    {
+        if (in_array($timezone, ['organisation_timezone', 'organization_timezone'], true)) {
+            try {
+                $configured = function_exists('getGeneralSettings') ? getGeneralSettings('default_time_zone') : null;
+                $timezone = is_string($configured) && trim($configured) !== ''
+                    ? $configured
+                    : (string) config('app.timezone', 'UTC');
+            } catch (\Throwable) {
+                $timezone = (string) config('app.timezone', 'UTC');
+            }
+        }
+
+        try {
+            new \DateTimeZone($timezone);
+            return $timezone;
+        } catch (\Throwable) {
+            return (string) config('app.timezone', 'UTC');
+        }
+    }
+
+    /** @return list<string> */
+    private function jsonSchemaErrors(IsoCatalogField $field, array $parameters, $value): array
+    {
+        $reference = (string) ($parameters['schema_ref'] ?? '');
+        if (!preg_match('#^schemas/[A-Za-z0-9_.-]+\.json$#D', $reference)) return ['schema_ref is missing or invalid'];
+
+        if (is_string($value)) {
+            $raw = $value;
+            $decoded = json_decode($value);
+            if (json_last_error() !== JSON_ERROR_NONE) return ['invalid JSON: ' . json_last_error_msg()];
+        } else {
+            $raw = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            if ($raw === false) return ['value cannot be encoded as JSON'];
+            $decoded = json_decode($raw);
+        }
+
+        $maxBytes = max(1, (int) ($parameters['max_bytes'] ?? 1048576));
+        if (strlen($raw) > $maxBytes) return ["JSON payload exceeds {$maxBytes} bytes"];
+
+        $schema = null;
+        if (Schema::hasTable('iso_catalog_json_schemas')) {
+            $stored = DB::table('iso_catalog_json_schemas')
+                ->where('field_id', $field->id)
+                ->where('status', 'active')
+                ->value('schema');
+            if ($stored !== null) {
+                $schema = is_array($stored) ? $stored : json_decode((string) $stored, true);
+                if (!is_array($schema)) return ['active catalog schema is not valid JSON'];
+            }
+        }
+
+        if ($schema === null) {
+            $schemaPath = base_path('docs/' . $reference);
+            if (!is_file($schemaPath)) return ["declared schema {$reference} is unavailable"];
+            $schema = json_decode((string) file_get_contents($schemaPath), true);
+            if (!is_array($schema)) return ["declared schema {$reference} is invalid JSON"];
+        }
+
+        $schemaId = (string) ($schema['$id'] ?? '');
+        $schemaVersion = $schemaId !== '' ? substr(strrchr($schemaId, ':') ?: '', 1) : '';
+        if (!empty($parameters['schema_version']) && $schemaVersion !== (string) $parameters['schema_version']) {
+            return ["declared schema version {$parameters['schema_version']} does not match {$schemaVersion}"];
+        }
+
+        return app(JsonSchemaValidator::class)->errors($decoded, $schema);
     }
 
     private function lengthFromType(string $key, IsoCatalogField $field): int

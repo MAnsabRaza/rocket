@@ -16,6 +16,9 @@
         if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('admin_iso_catalog_import_export')) {
             $isoCatalogRoutes[] = 'iso-catalog.admin.exchange.*';
         }
+        if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('admin_iso_catalog_migrate')) {
+            $isoCatalogRoutes[] = 'iso-catalog.migration.*';
+        }
         $isoCatalogActive = request()->routeIs(...$isoCatalogRoutes);
     @endphp
 
@@ -49,6 +52,12 @@
             @can('admin_iso_catalog_import_export')
                 <li class="{{ request()->routeIs('iso-catalog.admin.exchange.*') ? 'active' : '' }}">
                     <a class="nav-link" href="{{ route('iso-catalog.admin.exchange.index') }}">{{ __('flinkiso_catalog.import') }} / {{ __('flinkiso_catalog.export_json') }}</a>
+                </li>
+            @endcan
+
+            @can('admin_iso_catalog_migrate')
+                <li class="{{ request()->routeIs('iso-catalog.migration.*') ? 'active' : '' }}">
+                    <a class="nav-link" href="{{ route('iso-catalog.migration.index') }}">{{ __('flinkiso_catalog.migration') }}</a>
                 </li>
             @endcan
         </ul>

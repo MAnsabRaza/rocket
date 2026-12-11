@@ -58,6 +58,20 @@ class Handler extends ExceptionHandler
      */
     public function render($request, Throwable $exception)
     {
+        // Validation is an expected client error. Handle it before the legacy
+        // APP_DEBUG=false catch-all, which otherwise converts it to HTTP 500.
+        if ($exception instanceof ValidationException) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'status' => Response::HTTP_UNPROCESSABLE_ENTITY,
+                    'message' => $exception->getMessage(),
+                    'errors' => $exception->errors(),
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            return parent::render($request, $exception);
+        }
+
         if ($request->is('api/*')) {
 
             return $this->renderApi($request, $exception);
@@ -119,10 +133,15 @@ class Handler extends ExceptionHandler
 
             $status = Response::HTTP_BAD_REQUEST;
             $e = new \Dotenv\Exception\ValidationException('HTTP_BAD_REQUEST', $status, $e);
-        } elseif ($e instanceof ValidationException && $e->getResponse()) {
-            return $e->getResponse();
+        } elseif ($e instanceof ValidationException) {
+            return response()->json([
+                'success' => false,
+                'status' => Response::HTTP_UNPROCESSABLE_ENTITY,
+                'message' => $e->getMessage(),
+                'errors' => $e->errors(),
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         } else {
-            if (env('APP_DEBUG')) {
+            if (config('app.debug')) {
                 return parent::render($request, $e);
             }
             $status = Response::HTTP_INTERNAL_SERVER_ERROR;

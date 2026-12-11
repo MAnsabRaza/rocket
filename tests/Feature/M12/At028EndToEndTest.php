@@ -6,8 +6,11 @@ use App\Models\FlinkISO\Record;
 use App\Models\IsoCatalogEdition;
 use App\Models\IsoCatalogModule;
 use App\Models\IsoCatalogStandard;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Section;
+use App\Models\UserLoginHistory;
 use App\Services\IsoCatalog\ImportService;
-use App\Services\IsoCatalog\ValidationEngine;
 use App\User;
 use Database\Seeders\M12\M12CatalogSeeder;
 use Illuminate\Contracts\Console\Kernel;
@@ -17,6 +20,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 use Tests\TestCase;
@@ -59,45 +63,6 @@ class At028EndToEndTest extends TestCase
         $this->beginDatabaseTransaction();
     }
 
-    /**
-     * The legacy exception handler short-circuits every code-0 exception to a
-     * custom 500 page when APP_DEBUG is falsy. `.env.testing` does not define
-     * APP_DEBUG, so enable it here to exercise Laravel's real validation
-     * responses (302 + session errors, 422 JSON) instead of the error page.
-     * This only affects the test process; no application code changes.
-     */
-    private static ?string $originalEnvDebug = null;
-    private static ?string $originalServerDebug = null;
-    private static ?string $originalPutEnvDebug = null;
-    private static bool $debugWasSet = false;
-
-    public static function setUpBeforeClass(): void
-    {
-        parent::setUpBeforeClass();
-        // Remember originals so we can restore process env after this class.
-        $envDebug = $_ENV['APP_DEBUG'] ?? null;
-        $serverDebug = $_SERVER['APP_DEBUG'] ?? null;
-        $putEnvDebug = getenv('APP_DEBUG');
-        self::$originalEnvDebug = is_string($envDebug) ? $envDebug : null;
-        self::$originalServerDebug = is_string($serverDebug) ? $serverDebug : null;
-        self::$originalPutEnvDebug = $putEnvDebug === false ? null : $putEnvDebug;
-        self::$debugWasSet = true;
-        $_ENV['APP_DEBUG'] = 'true';
-        $_SERVER['APP_DEBUG'] = 'true';
-        putenv('APP_DEBUG=true');
-    }
-
-    public static function tearDownAfterClass(): void
-    {
-        if (self::$debugWasSet) {
-            if (self::$originalEnvDebug === null) { unset($_ENV['APP_DEBUG']); } else { $_ENV['APP_DEBUG'] = self::$originalEnvDebug; }
-            if (self::$originalServerDebug === null) { unset($_SERVER['APP_DEBUG']); } else { $_SERVER['APP_DEBUG'] = self::$originalServerDebug; }
-            if (self::$originalPutEnvDebug === null) { putenv('APP_DEBUG'); } else { putenv('APP_DEBUG=' . self::$originalPutEnvDebug); }
-            self::$debugWasSet = false;
-        }
-        parent::tearDownAfterClass();
-    }
-
     private IsoCatalogModule $module;
     private IsoCatalogStandard $standard;
     private IsoCatalogEdition $edition;
@@ -107,7 +72,6 @@ class At028EndToEndTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Rocket LMS invalidates sessions without a UserLoginHistory row; tests authenticate via actingAs.
         $this->withoutMiddleware([\App\Http\Middleware\SessionValidity::class]);
         app(\Illuminate\Contracts\Console\Kernel::class)->call('db:seed', ['--class' => M12CatalogSeeder::class]);
 
@@ -119,25 +83,19 @@ class At028EndToEndTest extends TestCase
 
         $this->ensureReferenceRows();
         User::whereKey(1)->delete();
+        $role = Role::firstOrCreate(['name' => 'admin'], ['caption' => 'Admin', 'created_at' => time()]);
         $this->actor = User::forceCreate([
-            'id' => 1, 'full_name' => 'AT-028 Admin', 'role_name' => 'admin', 'role_id' => 1,
+            'id' => 1, 'full_name' => 'AT-028 Admin', 'role_name' => 'admin', 'role_id' => $role->id,
             'email' => 'at028-admin@example.test', 'password' => 'x', 'status' => 'active', 'created_at' => time(),
         ]);
         $this->grantAll();
-
-        // The import path installs a real uniqueness resolver. Bind the same
-        // behaviour for the HTTP create path so VR-022 does not mask VR-028.
-        //
-        // `ImportValidationEngine` (a real app class; no test double) is used
-        // because the base `ValidationEngine` cannot parse the frozen
-        // `organisation_timezone` placeholder for VR-015. `ImportValidationEngine`
-        // normalizes it (it exists precisely for this; M12.5 uses it too).
-        // Without this, the stock form/API controller hits a pre-existing
-        // VR-015 `organisation_timezone` / undefined-$format error before
-        // VR-028 is evaluated. No production code is changed.
-        $this->app->instance(ValidationEngine::class, new \App\Services\IsoCatalog\ImportValidationEngine(
-            fn (string $key, ?string $moduleKey, mixed $value, ?int $recordId, array $scope): bool => false
-        ));
+        $this->actingAs($this->actor);
+        UserLoginHistory::create([
+            'user_id' => $this->actor->id,
+            'session_id' => session()->getId(),
+            'session_start_at' => time(),
+            'created_at' => time(),
+        ]);
     }
 
     protected function tearDown(): void
@@ -827,13 +785,15 @@ class At028EndToEndTest extends TestCase
 
     private function grantAll(): void
     {
-        foreach ([
-            'admin_iso_records_list', 'admin_iso_records_manage', 'admin_iso_records_submit',
-            'admin_iso_records_review', 'admin_iso_records_approve', 'admin_iso_records_publish',
-            'admin_iso_records_override', 'admin_iso_records_approve_override',
-            'admin_iso_records_import', 'admin_iso_records_export', 'admin_iso_records_rollback',
-        ] as $gate) {
-            Gate::define($gate, fn () => true);
+        $roleId = (int) Role::where('name', 'admin')->value('id');
+        foreach (\Database\Seeders\FlinkISO\Auth\PermissionSeeder::names() as $permissionName) {
+            $section = Section::updateOrCreate(['name' => $permissionName], [
+                'caption' => ucwords(str_replace('_', ' ', $permissionName)),
+                'type' => 'admin',
+            ]);
+            Permission::updateOrCreate(['role_id' => $roleId, 'section_id' => $section->id], ['allow' => true]);
+            Gate::define($permissionName, fn ($user) => $user->hasPermission($permissionName));
         }
+        Cache::forget('sections');
     }
 }
