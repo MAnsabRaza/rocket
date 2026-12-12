@@ -1,9 +1,9 @@
 {
   "bundle": "flinkiso.m11.json-schemas",
   "version": "1.1.0",
-  "generated": "2026-12-01",
-  "field_dictionary": "docs/M11_Field_Dictionary_v1.4.1.csv",
-  "description": "Combined JSON Schema 2020-12 bundle for the seven JSON fields of the M11 field dictionary. Each value is a complete schema document; the individual files are in docs/schemas/. Bundle 1.1.0 adds the VR-028 score-to-level band constraints to plan_risk_register (schema version 1.1.0) and bumps plan_opportunity_register to 1.1.0. The other five schemas remain 1.0.0.",
+  "generated": "2026-12-12",
+  "field_dictionary": "docs/M11_Field_Dictionary_v1.4.3.csv",
+  "description": "Combined JSON Schema 2020-12 bundle for the seven JSON fields of the M11 v1.4.3 field dictionary. Each value is a complete schema document; the individual files are in docs/schemas/. Bundle 1.1.0 adds the VR-028 score-to-level band constraints to plan_risk_register (schema version 1.1.0) and bumps plan_opportunity_register to 1.1.0. The other five schemas remain 1.0.0.",
   "field_schemas": {
     "ctx_interest_party_register": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

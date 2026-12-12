@@ -23,7 +23,7 @@ use Tests\TestCase;
  * M15.3 Round-Trip verification (RT1-RT10).
  *
  * Verification only: no app, migration, seeder or lang file is changed.
- * All checks run against rocket_test; the frozen M11 v1.4.3 baseline is
+ * All checks run against the isolated testing database; the frozen M11 v1.4.3 baseline is
  * 141 fields, 17 modules and the VR-028 >10% reject / <=10% partial rule.
  */
 class M15RoundTripTest extends TestCase
@@ -45,7 +45,7 @@ class M15RoundTripTest extends TestCase
         // This suite temporarily removes catalog rows with FOREIGN_KEY_CHECKS=0
         // to test create-only re-import; MySQL/MariaDB can auto-commit those
         // operations, so a per-test rollback cannot isolate it. Rebuild only
-        // rocket_test (PHPUnit forces DB_DATABASE=rocket_test) per test.
+        // the isolated testing database (PHPUnit forces its configured DB_DATABASE) per test.
         app(\Illuminate\Contracts\Console\Kernel::class)->call('migrate:fresh', ['--force' => true]);
         \Illuminate\Foundation\Testing\RefreshDatabaseState::$migrated = true;
 

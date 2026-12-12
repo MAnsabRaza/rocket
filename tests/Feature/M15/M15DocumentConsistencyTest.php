@@ -11,8 +11,8 @@ use Tests\TestCase;
 
 /**
  * M15.1 Document ↔ Data Consistency Verification (D1-D6). Verification only.
- * Frozen sources: M11 v1.4.3 + M11_Field_Dictionary_v1.4.2.csv +
- * M11_Greek_Coverage_Manifest_v1.4.2.csv + M11_JSON_Schemas_v1.1.0.json +
+ * Frozen sources: M11 v1.4.3 + M11_Field_Dictionary_v1.4.3.csv +
+ * M11_Greek_Coverage_Manifest_v1.4.3.csv + M11_JSON_Schemas_v1.1.0.json +
  * docs/iso-catalog/validation-rules.v1.3.1.yaml.
  */
 class M15DocumentConsistencyTest extends TestCase
@@ -40,7 +40,7 @@ class M15DocumentConsistencyTest extends TestCase
     // ---------------------------------------------------------------- D1
     public function testD1CsvStructureTest(): void
     {
-        $path = base_path('docs/M11_Field_Dictionary_v1.4.2.csv');
+        $path = base_path('docs/M11_Field_Dictionary_v1.4.3.csv');
         $this->assertFileExists($path);
 
         $handle = fopen($path, 'rb');
@@ -122,7 +122,7 @@ class M15DocumentConsistencyTest extends TestCase
         foreach ($extra as $key) $deltas[] = ['field' => $key, 'column' => 'technical_key', 'csv' => 'MISSING', 'db' => $key];
 
         if ($deltas) fwrite(STDERR, "\nD2 field-level deltas=" . count($deltas) . "\n" . json_encode($deltas, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-        $this->assertSame([], $deltas, 'Every field-level delta between CSV v1.4.2 and DB must be empty.');
+        $this->assertSame([], $deltas, 'Every field-level delta between CSV v1.4.3 and DB must be empty.');
     }
 
     // ---------------------------------------------------------------- D3
@@ -193,7 +193,7 @@ class M15DocumentConsistencyTest extends TestCase
         $this->assertNotNull($table, 'Appendix D table (446 keys) not found.');
         $this->assertCount(447, $table, 'Appendix D == header + 446 keys.');
 
-        $csvPath = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv');
+        $csvPath = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.3.csv');
         $csvRows = M15CatalogCompletenessTest::csvFile($csvPath);
         $this->assertCount(446, $csvRows);
         $csvByKey = [];
@@ -259,15 +259,15 @@ class M15DocumentConsistencyTest extends TestCase
         // Accept explicit v1.4.3 anywhere in header; primary check above.
         $this->assertMatchesRegularExpression('/v1\.4\.3|1\.4\.3/', $rendered);
 
-        $dictionaryPath = base_path('docs/M11_Field_Dictionary_v1.4.2.csv');
-        $this->assertFileExists($dictionaryPath, 'dictionary v1.4.2');
-        $this->assertStringContainsString('v1.4.2', basename($dictionaryPath));
-        $this->assertStringContainsString('M11_Field_Dictionary_v1.4.2.csv', $rendered);
+        $dictionaryPath = base_path('docs/M11_Field_Dictionary_v1.4.3.csv');
+        $this->assertFileExists($dictionaryPath, 'dictionary v1.4.3');
+        $this->assertStringContainsString('v1.4.3', basename($dictionaryPath));
+        $this->assertStringContainsString('M11_Field_Dictionary_v1.4.3.csv', $rendered);
 
-        $greekPath = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv');
-        $this->assertFileExists($greekPath, 'Greek manifest v1.4.2');
-        $this->assertStringContainsString('v1.4.2', basename($greekPath));
-        $this->assertStringContainsString('M11_Greek_Coverage_Manifest_v1.4.2', $rendered);
+        $greekPath = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.3.csv');
+        $this->assertFileExists($greekPath, 'Greek manifest v1.4.3');
+        $this->assertStringContainsString('v1.4.3', basename($greekPath));
+        $this->assertStringContainsString('M11_Greek_Coverage_Manifest_v1.4.3', $rendered);
 
         $schemaBundlePath = base_path('docs/M11_JSON_Schemas_v1.1.0.json');
         $this->assertFileExists($schemaBundlePath, 'schema bundle v1.1.0');
@@ -311,8 +311,16 @@ class M15DocumentConsistencyTest extends TestCase
         }
         $schemaDir = $root . '/docs/iso-catalog';
         foreach (glob($schemaDir . '/validation-rules.v*.yaml') ?: [] as $path) $paths[] = $path;
-        $m11Root = dirname($root, 2) . '/M11_Delivery_v1.4.3';
-        if (is_dir($m11Root)) {
+        $deliveryDirs = [];
+        $configuredDelivery = getenv('M11_DELIVERY_DIR');
+        if (is_string($configuredDelivery) && $configuredDelivery !== '') {
+            $deliveryDirs[] = rtrim($configuredDelivery, '/\\');
+        }
+        $deliveryDirs[] = $root . '/M11_Delivery_v1.4.3';
+        $deliveryDirs[] = dirname($root) . '/M11_Delivery_v1.4.3';
+        $deliveryDirs[] = dirname($root, 2) . '/M11_Delivery_v1.4.3';
+        foreach ($deliveryDirs as $m11Root) {
+            if (!is_dir($m11Root)) continue;
             foreach (glob($m11Root . '/*') ?: [] as $path) {
                 if (!is_file($path)) continue;
                 if (!preg_match('/\.(md|csv|json|txt|docx)$/i', $path)) continue;
@@ -371,7 +379,7 @@ class M15DocumentConsistencyTest extends TestCase
         $bundle = json_decode((string)file_get_contents($schemaBundlePath), true);
         $this->assertIsArray($bundle);
         $fieldDictionary = (string)($bundle['field_dictionary'] ?? '');
-        $expected = 'docs/M11_Field_Dictionary_v1.4.2.csv';
+        $expected = 'docs/M11_Field_Dictionary_v1.4.3.csv';
         if ($fieldDictionary === 'docs/M11_Field_Dictionary_v1.4.1.csv') {
             $openDiscrepancies[] = [
                 'id' => 'D6-1',

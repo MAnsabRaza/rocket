@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
+use RuntimeException;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -124,15 +125,13 @@ class M14CatalogPerformanceTest extends TestCase
         for ($i = 1; $i <= 5; $i++) {
             $out = $tmp . '/export-' . $i . '.json';
             $outputs[] = $out;
-            $process = new Process(['php', $worker, 'export', '', $out], base_path(), $this->childEnvironment());
-            $process->start();
-            $processes[] = $process;
+            $processes[] = $this->startWorker($worker, 'export', '', $out);
         }
 
-        $this->waitAll($processes);
         $snapshots = [];
-        foreach ($outputs as $out) {
-            $decoded = json_decode((string) file_get_contents($out), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($processes as $index => $process) {
+            $decoded = $this->awaitWorkerResult($process, $outputs[$index], 'export #' . ($index + 1));
+            $this->assertFileExists($outputs[$index], 'Concurrent export must write its output file.');
             unset($decoded['exported_at']);
             $snapshots[] = $this->canonical($decoded);
         }
@@ -167,39 +166,130 @@ class M14CatalogPerformanceTest extends TestCase
             file_put_contents($in, $this->encode($payload));
             $outputs[] = $out;
 
-            $process = new Process(['php', $worker, 'import', $in, $out], base_path(), $this->childEnvironment());
-            $process->start();
-            $processes[] = $process;
+            $processes[] = $this->startWorker($worker, 'import', $in, $out);
         }
 
-        $this->waitAll($processes);
-        foreach ($outputs as $out) {
-            $result = json_decode((string) file_get_contents($out), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($processes as $index => $process) {
+            $result = $this->awaitWorkerResult($process, $outputs[$index], 'import #' . ($index + 1));
+            $this->assertFileExists($outputs[$index], 'Concurrent import must write its result file.');
             $this->assertSame(1, $result['modules'] ?? null, 'Each concurrent disjoint import must commit one module.');
         }
 
         $verifyOut = $tmp . '/verify.json';
-        $verify = new Process(['php', $worker, 'count-prefix', 'concurrent_module_', $verifyOut], base_path(), $this->childEnvironment());
-        $verify->mustRun();
-        $result = json_decode((string) file_get_contents($verifyOut), true, flags: JSON_THROW_ON_ERROR);
+        $verify = $this->startWorker($worker, 'count-prefix', 'concurrent_module_', $verifyOut);
+        $result = $this->awaitWorkerResult($verify, $verifyOut, 'count-prefix');
         $this->assertSame(5, $result['count'], 'No concurrent import may lose another import\'s committed rows.');
 
         // Clean up committed rows created by separate OS processes.
-        $cleanup = new Process(['php', $worker, 'delete-prefix', 'concurrent_module_', $tmp . '/cleanup.json'], base_path(), $this->childEnvironment());
-        $cleanup->mustRun();
+        $cleanupOut = $tmp . '/cleanup.json';
+        $cleanup = $this->startWorker($worker, 'delete-prefix', 'concurrent_module_', $cleanupOut);
+        $this->awaitWorkerResult($cleanup, $cleanupOut, 'delete-prefix');
 
         self::$measurements['P4'] = self::$measurements['P4'] ?? [];
         self::$measurements['P5'] = ['concurrent_imports' => 5, 'transaction_isolation' => true, 'committed_modules' => 5];
         $this->writeBenchmarks();
     }
 
-    /** @param array<int, Process> $processes */
-    private function waitAll(array $processes): void
+    private function startWorker(string $worker, string $mode, string $input, string $output): Process
     {
-        foreach ($processes as $process) {
-            $process->wait();
-            $this->assertSame(0, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
+        $process = new Process(
+            [$this->phpBinary(), $worker, $mode, $input, $output],
+            base_path(),
+            $this->childEnvironment(),
+            null,
+            120.0
+        );
+        $process->start();
+
+        return $process;
+    }
+
+    /**
+     * Wait for a worker and return its decoded result.
+     *
+     * A subprocess failure is reported immediately with its exit code, command,
+     * stderr and any diagnostic payload the worker managed to write. The parent
+     * never discovers a failure indirectly by reading a missing output file.
+     *
+     * @return array<string, mixed>
+     */
+    private function awaitWorkerResult(Process $process, string $outputPath, string $label): array
+    {
+        $process->wait();
+        $exit = $process->getExitCode();
+        $stdout = trim($process->getOutput());
+        $stderr = trim($process->getErrorOutput());
+
+        if ($exit !== 0) {
+            throw new RuntimeException(sprintf(
+                "%s worker failed with exit code %s.\nCommand: %s\nSTDERR: %s\nSTDOUT: %s%s",
+                $label,
+                $exit === null ? 'null' : (string) $exit,
+                $process->getCommandLine(),
+                $stderr !== '' ? $stderr : '(empty)',
+                $stdout !== '' ? $stdout : '(empty)',
+                $this->workerDiagnostic($outputPath)
+            ));
         }
+
+        if (!is_file($outputPath)) {
+            throw new RuntimeException(sprintf(
+                "%s worker exited 0 but did not create its output file %s.\nCommand: %s\nSTDERR: %s\nSTDOUT: %s",
+                $label,
+                $outputPath,
+                $process->getCommandLine(),
+                $stderr !== '' ? $stderr : '(empty)',
+                $stdout !== '' ? $stdout : '(empty)'
+            ));
+        }
+
+        $contents = file_get_contents($outputPath);
+        if ($contents === false || $contents === '') {
+            throw new RuntimeException(sprintf(
+                '%s worker produced an empty or unreadable output file %s.',
+                $label,
+                $outputPath
+            ));
+        }
+
+        $decoded = json_decode($contents, true);
+        if (!is_array($decoded)) {
+            throw new RuntimeException(sprintf(
+                '%s worker produced invalid JSON in %s: %s',
+                $label,
+                $outputPath,
+                json_last_error_msg()
+            ));
+        }
+
+        if (isset($decoded['error'])) {
+            throw new RuntimeException(sprintf(
+                '%s worker reported an error: %s',
+                $label,
+                (string) $decoded['error']
+            ));
+        }
+
+        return $decoded;
+    }
+
+    private function workerDiagnostic(string $outputPath): string
+    {
+        if (!is_file($outputPath)) {
+            return "\nWorker output: (not created)";
+        }
+
+        $contents = (string) file_get_contents($outputPath);
+        if ($contents === '') {
+            return "\nWorker output: (empty)";
+        }
+
+        return "\nWorker output: " . $contents;
+    }
+
+    private function phpBinary(): string
+    {
+        return PHP_BINARY !== '' ? PHP_BINARY : 'php';
     }
 
     /** @return array<string, mixed> */
@@ -280,13 +370,15 @@ class M14CatalogPerformanceTest extends TestCase
         $mysql = (array) config('database.connections.mysql');
         return [
             'APP_ENV' => 'testing',
+            'APP_DEBUG' => 'false',
             'APP_KEY' => (string) config('app.key', ''),
             'DB_CONNECTION' => 'mysql',
             'DB_HOST' => (string) ($mysql['host'] ?? '127.0.0.1'),
             'DB_PORT' => (string) ($mysql['port'] ?? 3306),
-            'DB_DATABASE' => 'rocket_test',
+            'DB_DATABASE' => (string) ($mysql['database'] ?? (getenv('DB_DATABASE') ?: 'rocket_test')),
             'DB_USERNAME' => (string) ($mysql['username'] ?? 'root'),
             'DB_PASSWORD' => (string) ($mysql['password'] ?? ''),
+            'DB_SOCKET' => (string) ($mysql['unix_socket'] ?? ''),
             'CACHE_DRIVER' => 'array',
             'SESSION_DRIVER' => 'array',
             'QUEUE_CONNECTION' => 'sync',
@@ -305,18 +397,112 @@ class M14CatalogPerformanceTest extends TestCase
         $path = storage_path('app/m14_4_catalog_worker.php');
         $code = <<<'PHP'
 <?php
+declare(strict_types=1);
+
+/**
+ * M14.4 concurrency worker.
+ *
+ * Runs one catalog operation in its own OS process, writes the result
+ * atomically, and reports every failure through the exit code and stderr.
+ * The parent test never infers a failure from a missing output file.
+ */
+
 $mode = $argv[1] ?? 'export';
 $input = $argv[2] ?? '';
 $output = $argv[3] ?? '';
-require __DIR__ . '/../../vendor/autoload.php';
-$app = require __DIR__ . '/../../bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-Illuminate\Support\Facades\Gate::define('admin_iso_catalog_import_export', fn () => true);
-$user = new App\User();
-$user->id = 1;
-$app['auth']->setUser($user);
-$service = $app->make(App\Services\IsoCatalog\CatalogDefinitionExchangeService::class);
+$finished = false;
+
+function m14_atomic_write(string $path, string $contents): void
+{
+    if ($path === '') {
+        return;
+    }
+
+    $directory = dirname($path);
+    if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+        throw new RuntimeException('Unable to create output directory: ' . $directory);
+    }
+
+    $temporary = $path . '.tmp.' . getmypid() . '.' . bin2hex(random_bytes(4));
+    $handle = fopen($temporary, 'wb');
+    if ($handle === false) {
+        throw new RuntimeException('Unable to open temporary output file: ' . $temporary);
+    }
+
+    try {
+        $written = fwrite($handle, $contents);
+        if ($written === false || $written !== strlen($contents)) {
+            throw new RuntimeException('Short write to temporary output file: ' . $temporary);
+        }
+        fflush($handle);
+        if (function_exists('fsync')) {
+            @fsync($handle);
+        }
+    } finally {
+        fclose($handle);
+    }
+
+    if (!@rename($temporary, $path)) {
+        @unlink($temporary);
+        throw new RuntimeException('Unable to atomically move output into place: ' . $path);
+    }
+}
+
+register_shutdown_function(static function () use (&$finished, $output, $mode): void {
+    if ($finished) {
+        return;
+    }
+
+    $error = error_get_last();
+    if ($error === null || !in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+        return;
+    }
+
+    $payload = json_encode([
+        'error' => $error['message'],
+        'class' => 'FatalError',
+        'file' => $error['file'],
+        'line' => $error['line'],
+        'mode' => $mode,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    try {
+        m14_atomic_write($output, (string) $payload);
+    } catch (Throwable $ignored) {
+        // Nothing else can be reported from a shutdown handler.
+    }
+});
+
 try {
+    require __DIR__ . '/../../vendor/autoload.php';
+    $app = require __DIR__ . '/../../bootstrap/app.php';
+    $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+    // The child must use exactly the database selected by the test, even when
+    // the application ships a cached config. Inherited environment variables
+    // alone are not sufficient: `config:cache` freezes database.* at build time.
+    $config = $app['config'];
+    $config->set('database.default', 'mysql');
+    $config->set('database.connections.mysql.host', getenv('DB_HOST') ?: '127.0.0.1');
+    $config->set('database.connections.mysql.port', getenv('DB_PORT') ?: '3306');
+    $config->set('database.connections.mysql.database', getenv('DB_DATABASE') ?: 'rocket_test');
+    $config->set('database.connections.mysql.username', getenv('DB_USERNAME') ?: 'root');
+    $config->set('database.connections.mysql.password', getenv('DB_PASSWORD') ?: '');
+    $socket = getenv('DB_SOCKET');
+    if ($socket !== false && $socket !== '') {
+        $config->set('database.connections.mysql.unix_socket', $socket);
+    }
+    $config->set('cache.default', 'array');
+    $config->set('session.driver', 'array');
+    $config->set('queue.default', 'sync');
+    Illuminate\Support\Facades\DB::purge('mysql');
+
+    Illuminate\Support\Facades\Gate::define('admin_iso_catalog_import_export', static fn () => true);
+    $user = new App\User();
+    $user->id = 1;
+    $app['auth']->setUser($user);
+    $service = $app->make(App\Services\IsoCatalog\CatalogDefinitionExchangeService::class);
+
     if ($mode === 'export') {
         $result = $service->export();
     } elseif ($mode === 'import') {
@@ -328,10 +514,25 @@ try {
     } else {
         throw new RuntimeException('Unknown worker mode: ' . $mode);
     }
-    if ($output !== '') file_put_contents($output, json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+    m14_atomic_write($output, (string) json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    $finished = true;
+    exit(0);
 } catch (Throwable $e) {
-    if ($output !== '') file_put_contents($output, json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    fwrite(STDERR, $e->getMessage() . "\n" . $e->getTraceAsString());
+    $payload = json_encode([
+        'error' => $e->getMessage(),
+        'class' => get_class($e),
+        'mode' => $mode,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+    try {
+        m14_atomic_write($output, (string) $payload);
+    } catch (Throwable $writeFailure) {
+        fwrite(STDERR, 'Unable to write worker error payload: ' . $writeFailure->getMessage() . "\n");
+    }
+
+    $finished = true;
+    fwrite(STDERR, get_class($e) . ': ' . $e->getMessage() . "\n" . $e->getTraceAsString() . "\n");
     exit(1);
 }
 PHP;

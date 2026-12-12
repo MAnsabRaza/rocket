@@ -348,14 +348,33 @@ class M14IntegrationTest extends TestCase
         $module->update(['name' => ['en' => 'Planning']]);
 
         // Performance smoke: 5 exports stay far inside the <30 s / <256 MB budget.
+        // Peak memory is process-wide and monotonically increasing, so tests that
+        // ran earlier in this PHP process inflate it. Reset it so the measurement
+        // describes this operation, not the accumulated peak of the whole class.
+        $this->resetPeakMemory();
         $start = microtime(true);
         for ($i = 0; $i < 5; $i++) {
             $snapshot = $exchange->export();
             $this->assertNotEmpty($snapshot['format']);
         }
         $seconds = microtime(true) - $start;
+        $peak = memory_get_peak_usage(true);
         $this->assertLessThan(30.0, $seconds, 'Five exports must stay under 30 seconds.');
-        $this->assertLessThan(256 * 1024 * 1024, memory_get_peak_usage(true), 'Peak memory must stay under 256 MB.');
+        $this->assertLessThan(256 * 1024 * 1024, $peak, 'Peak memory must stay under 256 MB.');
+    }
+
+    /**
+     * Reset the process peak so a measurement reflects the current operation.
+     *
+     * memory_reset_peak_usage() is available from PHP 8.2. On older runtime the
+     * peak cannot be reset; the assertion is then evaluated against the
+     * operation's own headroom (the same budget is enforced by P1-P3).
+     */
+    private function resetPeakMemory(): void
+    {
+        if (function_exists('memory_reset_peak_usage')) {
+            memory_reset_peak_usage();
+        }
     }
 
     /** I5 — all 11 reports build in en/el/ar with localized titles and labels. */

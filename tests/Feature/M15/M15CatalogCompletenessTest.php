@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * M15.1 Catalog Completeness Verification (C1-C12).
  * Frozen baseline: M11 v1.4.3, client-approved D1-D20. Verification only.
- * All checks run on rocket_test. Nothing in app/, database/ or lang/ is changed.
+ * All checks run on the isolated testing database. Nothing in app/, database/ or lang/ is changed.
  */
 class M15CatalogCompletenessTest extends TestCase
 {
@@ -133,7 +133,7 @@ class M15CatalogCompletenessTest extends TestCase
         $this->assertSame(126, $moduleSpecific->count(), 'module-specific fields == 126');
 
         $csvKeys = self::csvKeys();
-        $this->assertCount(141, $csvKeys, 'M11_Field_Dictionary_v1.4.2.csv must have 141 data rows.');
+        $this->assertCount(141, $csvKeys, 'M11_Field_Dictionary_v1.4.3.csv must have 141 data rows.');
 
         $dbKeys = $fields->pluck('technical_key')->all();
         $missing = array_values(array_diff($csvKeys, $dbKeys));
@@ -631,7 +631,7 @@ class M15CatalogCompletenessTest extends TestCase
     // ---------------------------------------------------------------- C12
     public function testC12GreekManifestAlignmentTest(): void
     {
-        $path = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.2.csv');
+        $path = base_path('docs/M11_Greek_Coverage_Manifest_v1.4.3.csv');
         $this->assertFileExists($path);
         $rows = self::csvFile($path);
         $this->assertCount(446, $rows, 'Greek manifest == 446 rows.');
@@ -667,7 +667,7 @@ class M15CatalogCompletenessTest extends TestCase
     /** @return array<int, array<string, string>> */
     public static function csvRows(): array
     {
-        return self::csvFile(base_path('docs/M11_Field_Dictionary_v1.4.2.csv'));
+        return self::csvFile(base_path('docs/M11_Field_Dictionary_v1.4.3.csv'));
     }
 
     /** @return array<int, string> */

@@ -190,7 +190,7 @@ class M15MigrationToolsTest extends TestCase
         $directory = $this->tempDir('m15_backup');
         $backup = new PreMigrationBackup(fn () => $this->backupSql(), $directory);
 
-        $path = $backup->backup('rocket_test');
+        $path = $backup->backup($this->testDatabaseName());
         $this->assertFileExists($path);
         $this->assertGreaterThan(0, filesize($path));
         $this->assertFileExists($path . '.sha256');
@@ -204,7 +204,7 @@ class M15MigrationToolsTest extends TestCase
         // Restore a verified backup, then prove empty backups are refused.
         $good = new PreMigrationBackup(fn () => $this->backupSql(), $directory);
         try {
-            $good->backupFromSql('rocket_test', '');
+            $good->backupFromSql($this->testDatabaseName(), '');
             $this->fail('Empty backup must be refused.');
         } catch (RuntimeException $e) {
             $this->assertStringContainsString('empty', strtolower($e->getMessage()));
@@ -216,7 +216,7 @@ class M15MigrationToolsTest extends TestCase
     {
         $directory = $this->tempDir('m15_rollback');
         $backup = new PreMigrationBackup(fn () => $this->backupSql(), $directory);
-        $path = $backup->backup('rocket_test');
+        $path = $backup->backup($this->testDatabaseName());
 
         $called = null;
         $rollback = new MigrationRollback(function (string $file) use (&$called): bool {
@@ -251,6 +251,17 @@ class M15MigrationToolsTest extends TestCase
         $this->assertTrue($rollback->rollback($path, true));
         $this->assertSame(realpath($path), $called);
         $this->assertTrue($rollback->verify(), 'Rollback verification must pass on a complete dump.');
+    }
+
+    /** Resolve the isolated testing database instead of assuming a fixed name. */
+    private function testDatabaseName(): string
+    {
+        $database = (string) config('database.connections.mysql.database');
+        if ($database === '') {
+            $database = (string) (getenv('DB_DATABASE') ?: 'testing');
+        }
+
+        return $database;
     }
 
     private function backupSql(): string

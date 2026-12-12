@@ -130,7 +130,15 @@ class M15DocxReader
         return $out;
     }
 
-    /** Locate the frozen M11 v1.4.3 Word document across repo / delivery checkouts. */
+    /**
+     * Locate the frozen M11 v1.4.3 Word document without assuming a particular
+     * checkout directory. Resolution order:
+     *   1. M11_V1_4_3_DOCX (absolute path to the file)
+     *   2. M11_DELIVERY_DIR (directory containing the delivery package)
+     *   3. <app>/docs
+     *   4. M11_Delivery_v1.4.3 in the app, its parent, or its grandparent
+     *   5. <app>/storage/app/M11_Delivery_v1.4.3
+     */
     public static function m11V143Path(): ?string
     {
         $name = 'M11_ISO_Catalog_Matrix_v1.4.3_Complete.docx';
@@ -138,13 +146,19 @@ class M15DocxReader
         if (is_string($env) && $env !== '' && is_file($env)) return $env;
 
         $root = base_path();
-        $candidates = [
-            $root . '/docs/' . $name,
-            $root . '/../../M11_Delivery_v1.4.3/' . $name,
-            dirname($root, 2) . '/M11_Delivery_v1.4.3/' . $name,
-            dirname($root, 1) . '/M11_Delivery_v1.4.3/' . $name,
-            '/Users/apple/Workspace/PHPProject/FlinkIso/M11_Delivery_v1.4.3/' . $name,
-        ];
+        $candidates = [];
+
+        $delivery = getenv('M11_DELIVERY_DIR');
+        if (is_string($delivery) && $delivery !== '') {
+            $candidates[] = rtrim($delivery, '/\\') . DIRECTORY_SEPARATOR . $name;
+        }
+
+        $candidates[] = $root . '/docs/' . $name;
+        $candidates[] = $root . '/M11_Delivery_v1.4.3/' . $name;
+        $candidates[] = dirname($root, 1) . '/M11_Delivery_v1.4.3/' . $name;
+        $candidates[] = dirname($root, 2) . '/M11_Delivery_v1.4.3/' . $name;
+        $candidates[] = storage_path('app/M11_Delivery_v1.4.3/' . $name);
+
         foreach ($candidates as $candidate) if (is_file($candidate)) return $candidate;
         return null;
     }

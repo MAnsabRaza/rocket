@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 /**
  * Shared, test-only setup for the M15.2 permission/security verification suites.
  *
- * Seeds the shipped M11 permission structure onto rocket_test and registers the
+ * Seeds the shipped M11 permission structure onto the isolated testing database and registers the
  * same Gate definitions the application registers in AuthServiceProvider. No
  * application, seeder or permission definition is changed.
  */

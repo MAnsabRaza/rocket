@@ -21,7 +21,7 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- PR1
     public function testPR1M8ArchivalVerification(): void
     {
-        // Build an explicit test-only archival state in rocket_test. The shipped
+        // Build an explicit test-only archival state in the isolated testing database. The shipped
         // M8 evidence documents the real m8-staging-test archival; production is
         // not read. Here we verify the required persisted shape.
         $now = now()->toDateTimeString();
@@ -70,8 +70,8 @@ class M15PhaseRegressionTest extends TestCase
         }
 
         // Shipped phase evidence is present; nothing was migrated in this test.
-        $m8Docs = __DIR__ . '/../../../docs';
-        $m11Docs = __DIR__ . '/../../../docs';
+        $m8Docs = base_path('docs');
+        $m11Docs = base_path('docs');
         $this->assertFileExists($m8Docs . '/M8_OVERLAY_INTEGRITY_RECOVERY.md');
         $this->assertFileExists($m11Docs . '/M9_M10_Consolidated_Audit_Report.md');
     }
@@ -79,14 +79,14 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- PR2
     public function testPR2M9RecoveryJournal(): void
     {
-        $rocket = __DIR__ . '/../../../';
-        $cake = realpath($rocket . '/../Flinkiso') ?: ($rocket . '/../Flinkiso');
+        $rocket = base_path();
+        $cake = $this->cakeRoot();
 
         // M9 shipped sources (2-phase commit / recovery / strict / lock order).
         foreach (['M9RecoveryJournal.php', 'M9RecoveryJournalGuard.php'] as $file) {
             $path = $cake . '/app/Lib/' . $file;
             $this->assertFileExists($path, $file);
-            $process = new Process(['php', '-l', $path]);
+            $process = new Process([PHP_BINARY, '-l', $path]);
             $process->run();
             $this->assertTrue($process->isSuccessful(), $file . ': ' . $process->getErrorOutput() . $process->getOutput());
         }
@@ -152,7 +152,7 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- PR4
     public function testPR4M12FullSuiteBaseline(): void
     {
-        $rocket = realpath(__DIR__ . '/../../../') ?: __DIR__ . '/../../../';
+        $rocket = base_path();
         // Actual serial output is attached in M15_Test_Report.md. Verify shipped
         // M12 suite sources and the exact recorded baseline, not tautologies.
         $this->assertFileExists($rocket . '/tests/Feature/M12/M12CatalogAdminTest.php');
@@ -167,7 +167,7 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- PR5
     public function testPR5M13FullSuiteBaseline(): void
     {
-        $rocket = realpath(__DIR__ . '/../../../') ?: __DIR__ . '/../../../';
+        $rocket = base_path();
         $en = require $rocket . '/lang/en/flinkiso.php';
         $el = require $rocket . '/lang/el/flinkiso.php';
         $ar = require $rocket . '/lang/ar/flinkiso.php';
@@ -177,7 +177,7 @@ class M15PhaseRegressionTest extends TestCase
 
         $m13 = (string) file_get_contents($rocket . '/docs/M13_Complete_Regression_Execution.md');
         $this->assertStringContainsString('435/435', $m13, 'Greek + Arabic required keys recorded.');
-        $this->assertFileExists($rocket . '/docs/M11_Greek_Coverage_Manifest_v1.4.2.csv');
+        $this->assertFileExists($rocket . '/docs/M11_Greek_Coverage_Manifest_v1.4.3.csv');
         $report = (string) file_get_contents($rocket . '/docs/M15_Test_Report.md');
         $this->assertStringContainsString('54 tests', $report);
         $this->assertStringContainsString('9450 assertions', $report);
@@ -186,7 +186,7 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- PR6
     public function testPR6M14FullSuiteBaseline(): void
     {
-        $rocket = realpath(__DIR__ . '/../../../') ?: __DIR__ . '/../../../';
+        $rocket = base_path();
         foreach ([
             'app/Services/IsoCatalog/MigrationDryRun.php',
             'app/Services/IsoCatalog/PreMigrationBackup.php',
@@ -204,5 +204,29 @@ class M15PhaseRegressionTest extends TestCase
         $report = (string) file_get_contents($rocket . '/docs/M15_Test_Report.md');
         $this->assertStringContainsString('60 tests', $report);
         $this->assertStringContainsString('2332 assertions', $report);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /**
+     * Resolve the legacy CakePHP checkout without hardcoding a machine path.
+     * FLINKISO_CAKE_PATH may point at any checkout; otherwise the conventional
+     * sibling directory is used.
+     */
+    private function cakeRoot(): string
+    {
+        $env = getenv('FLINKISO_CAKE_PATH');
+        if (is_string($env) && $env !== '' && is_dir($env)) {
+            return rtrim($env, '/\\');
+        }
+
+        $rocket = base_path();
+        foreach ([dirname($rocket) . '/Flinkiso', dirname($rocket, 2) . '/Flinkiso'] as $candidate) {
+            if (is_dir($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return dirname($rocket) . '/Flinkiso';
     }
 }

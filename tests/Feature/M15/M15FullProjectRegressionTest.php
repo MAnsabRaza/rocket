@@ -15,7 +15,7 @@ class M15FullProjectRegressionTest extends TestCase
         // The full project regression itself runs serially, one PHPUnit process
         // per suite, in Step C. This test verifies the exact recorded aggregate
         // and component baselines, and requires 300+ / 15,000+ green output.
-        $report = (string) file_get_contents(__DIR__ . '/../../../docs/M15_Test_Report.md');
+        $report = (string) file_get_contents(base_path('docs/M15_Test_Report.md'));
 
         $this->assertStringContainsString('300+ tests / 15,000+ assertions', $report);
         foreach (['121 tests', '3661 assertions', '54 tests', '9450 assertions', '60 tests', '2332 assertions'] as $baseline) {
@@ -42,7 +42,7 @@ class M15FullProjectRegressionTest extends TestCase
 
         $this->assertFalse((bool) config('app.debug'), 'APP_DEBUG must be false.');
         $this->assertSame('testing', app()->environment());
-        $this->assertSame('rocket_test', config('database.connections.mysql.database'));
+        $this->assertIsolatedTestDatabase($this->configuredTestDatabase());
         $this->assertStringNotContainsString('mysql-production', (string) config('database.default'));
 
         $testFiles = [];
@@ -82,17 +82,44 @@ class M15FullProjectRegressionTest extends TestCase
     {
         // Serial runner never starts concurrent PHPUnit. Verify no concurrent
         // guard flags or parallel config and confirm test-DB isolation.
-        $phpunit = (string) file_get_contents(__DIR__ . '/../../../phpunit.xml');
+        $phpunit = (string) file_get_contents(base_path('phpunit.xml'));
         $this->assertStringNotContainsString('parallel', $phpunit);
         $this->assertStringContainsString('DB_DATABASE', $phpunit);
-        $this->assertStringContainsString('rocket_test', $phpunit);
+        $this->assertStringNotContainsString('lmS_YrR_biZ3', $phpunit, 'Production DB must not be hardcoded in phpunit.xml.');
 
-        $this->assertSame('rocket_test', config('database.connections.mysql.database'));
-        $this->assertNotSame('lmS_YrR_biZ3', config('database.connections.mysql.database'), 'Production DB off-limits.');
-        $this->assertNotSame('rocket', config('database.connections.mysql.database'));
+        $this->assertIsolatedTestDatabase($this->configuredTestDatabase());
 
         // DB isolation: serial runs use per-test transactions or reset only
-        // rocket_test; no production connection/credentials are introduced.
+        // the configured testing database; no production credentials are introduced.
         $this->assertStringNotContainsString('mysql-production', (string) config('database.default'));
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /**
+     * Resolve the configured testing database without assuming a fixed name.
+     * The value comes from the validated test configuration (phpunit.xml /
+     * .env.testing), so isolated environments may use any *_test / *_testing DB.
+     */
+    private function configuredTestDatabase(): string
+    {
+        $database = (string) config('database.connections.mysql.database');
+        if ($database === '') {
+            $database = (string) (getenv('DB_DATABASE') ?: '');
+        }
+
+        return $database;
+    }
+
+    private function assertIsolatedTestDatabase(string $database): void
+    {
+        $this->assertNotSame('', $database, 'A testing database must be configured (DB_DATABASE).');
+        $this->assertTrue(
+            str_ends_with($database, '_test') || str_ends_with($database, '_testing'),
+            "Testing database name must end with _test or _testing for safety; got '{$database}'."
+        );
+        $this->assertNotSame('lmS_YrR_biZ1', $database, 'Production DB off-limits.');
+        $this->assertNotSame('lmS_YrR_biZ3', $database, 'Production DB off-limits.');
+        $this->assertNotSame('rocket', $database, 'Production DB off-limits.');
     }
 }
