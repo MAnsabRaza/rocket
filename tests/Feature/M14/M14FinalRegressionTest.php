@@ -126,13 +126,18 @@ class M14FinalRegressionTest extends TestCase
         DB::disconnect();
 
         $process = new Process(
-            [PHP_BINARY, $phpunit, $target, '--no-coverage'],
+            [PHP_BINARY, $phpunit, $target, '--no-coverage', '--colors=never'],
             base_path(),
-            null,
+            // Nested children never collect coverage. Turning Xdebug off removes
+            // its execution hooks, which is the main avoidable timeout cost on
+            // client harnesses that load Xdebug globally. Test logic is unchanged.
+            ['XDEBUG_MODE' => 'off'],
             null,
             3600.0
         );
+        $startedAt = microtime(true);
         $process->run();
+        $seconds = round(microtime(true) - $startedAt, 3);
         $output = $process->getOutput() . $process->getErrorOutput();
         $exit = $process->getExitCode() ?? 1;
 
@@ -143,7 +148,7 @@ class M14FinalRegressionTest extends TestCase
         if (!is_dir($directory)) {
             @mkdir($directory, 0775, true);
         }
-        $command = 'vendor/bin/phpunit ' . $target . ' --no-coverage';
+        $command = 'vendor/bin/phpunit ' . $target . ' --no-coverage --colors=never';
         file_put_contents($directory . '/' . $key . '.txt', $output);
         file_put_contents(
             $directory . '/suites.jsonl',
@@ -153,6 +158,8 @@ class M14FinalRegressionTest extends TestCase
                 'exit' => $exit,
                 'tests' => $tests,
                 'assertions' => $assertions,
+                'seconds' => $seconds,
+                'php_version' => PHP_VERSION,
                 'finished_at' => now()->toIso8601String(),
             ]) . "\n",
             FILE_APPEND
