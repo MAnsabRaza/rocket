@@ -80,14 +80,20 @@ class M15FullProjectRegressionTest extends TestCase
     // ---------------------------------------------------------------- FR3
     public function testFR3SerialExecutionTest(): void
     {
-        // Serial runner never starts concurrent PHPUnit. Verify no concurrent
-        // guard flags or parallel config and confirm test-DB isolation.
-        $phpunit = (string) file_get_contents(base_path('phpunit.xml'));
-        $this->assertStringNotContainsString('parallel', $phpunit);
-        $this->assertStringContainsString('DB_DATABASE', $phpunit);
-        $this->assertStringNotContainsString('lmS_YrR_biZ3', $phpunit, 'Production DB must not be hardcoded in phpunit.xml.');
+        // Verify the effective, validated test configuration rather than a
+        // literal entry in one configuration file. The runner accepts the
+        // database from the execution environment (DB_DATABASE) even when the
+        // XML configuration contains no database entry.
+        $phpunitPath = base_path('phpunit.xml');
+        if (is_file($phpunitPath)) {
+            $phpunit = (string) file_get_contents($phpunitPath);
+            $this->assertStringNotContainsString('parallel', $phpunit);
+            $this->assertStringNotContainsString('lmS_YrR_biZ', $phpunit, 'Production DB must not be hardcoded in phpunit.xml.');
+        }
 
-        $this->assertIsolatedTestDatabase($this->configuredTestDatabase());
+        $database = $this->configuredTestDatabase();
+        $this->assertNotSame('', $database, 'A testing database must be configured via DB_DATABASE or config/database.php.');
+        $this->assertIsolatedTestDatabase($database);
 
         // DB isolation: serial runs use per-test transactions or reset only
         // the configured testing database; no production credentials are introduced.

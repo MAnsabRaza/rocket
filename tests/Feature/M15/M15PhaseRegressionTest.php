@@ -81,6 +81,11 @@ class M15PhaseRegressionTest extends TestCase
     {
         $rocket = base_path();
         $cake = $this->cakeRoot();
+        $this->assertNotSame(
+            '',
+            $cake,
+            'CakePHP application root not found. Set FLINKISO_CAKE_PATH to the directory containing app/Lib/M9RecoveryJournal.php.'
+        );
 
         // M9 shipped sources (2-phase commit / recovery / strict / lock order).
         foreach (['M9RecoveryJournal.php', 'M9RecoveryJournalGuard.php'] as $file) {
@@ -209,24 +214,67 @@ class M15PhaseRegressionTest extends TestCase
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Resolve the legacy CakePHP checkout without hardcoding a machine path.
-     * FLINKISO_CAKE_PATH may point at any checkout; otherwise the conventional
-     * sibling directory is used.
+     * Resolve the legacy CakePHP checkout without hardcoding any directory name.
+     *
+     * Resolution order:
+     *   1. FLINKISO_CAKE_PATH (absolute, or relative to the Laravel base path);
+     *   2. the optional `flinkiso.cake_path` configuration value;
+     *   3. automatic discovery: the Laravel parent directories and their
+     *      immediate children are probed for the M9 application markers.
+     *
+     * The checkout may therefore be named anything (`Flinkiso`, `cake`, ...).
+     * An empty string is returned when no checkout is found so the calling test
+     * reports a clear configuration error instead of a misleading file error.
      */
     private function cakeRoot(): string
     {
-        $env = getenv('FLINKISO_CAKE_PATH');
-        if (is_string($env) && $env !== '' && is_dir($env)) {
-            return rtrim($env, '/\\');
-        }
-
-        $rocket = base_path();
-        foreach ([dirname($rocket) . '/Flinkiso', dirname($rocket, 2) . '/Flinkiso'] as $candidate) {
-            if (is_dir($candidate)) {
+        foreach ($this->cakeRootCandidates() as $candidate) {
+            if ($this->isCakeRoot($candidate)) {
                 return $candidate;
             }
         }
 
-        return dirname($rocket) . '/Flinkiso';
+        return '';
+    }
+
+    /** @return array<int,string> */
+    private function cakeRootCandidates(): array
+    {
+        $candidates = [];
+
+        foreach ([getenv('FLINKISO_CAKE_PATH'), config('flinkiso.cake_path')] as $configured) {
+            if (is_string($configured) && trim($configured) !== '') {
+                $configured = trim($configured);
+                $candidates[] = preg_match('#^(?:/|[A-Za-z]:[\\\\/])#', $configured)
+                    ? rtrim($configured, '/\\')
+                    : rtrim(base_path($configured), '/\\');
+            }
+        }
+
+        $rocket = base_path();
+        foreach (array_unique([dirname($rocket), dirname($rocket, 2)]) as $parent) {
+            $candidates[] = $parent;
+            foreach (glob($parent . '/*', GLOB_ONLYDIR) ?: [] as $directory) {
+                $candidates[] = $directory;
+            }
+        }
+
+        return array_values(array_unique(array_filter($candidates, static fn ($path) => is_string($path) && $path !== '')));
+    }
+
+    private function isCakeRoot(string $candidate): bool
+    {
+        $candidate = rtrim($candidate, '/\\');
+        foreach ([
+            '/app/Lib/M9RecoveryJournal.php',
+            '/app/Lib/M9RecoveryJournalGuard.php',
+            '/app/Test/Case/Controller/M9FailureInjectionTest.php',
+        ] as $marker) {
+            if (is_file($candidate . $marker)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
