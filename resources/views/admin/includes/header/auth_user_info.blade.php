@@ -1,3 +1,9 @@
+{{-- This shared admin header is also used by authenticated catalog pages whose
+     route group does not run AdminAuthenticate. Resolve the current user here
+     so the partial is safe regardless of which admin route rendered it. --}}
+@php($authUser = $authUser ?? (auth()->check() ? auth()->user() : null))
+
+@if($authUser)
 <div class="navbar-auth-user">
     <div class="d-flex align-items-center cursor-pointer">
         <div class="navbar-auth-user__avatar is-panel-nav mr-4">
@@ -108,3 +114,4 @@
 
     </div>
 </div>
+@endif

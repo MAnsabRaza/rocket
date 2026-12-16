@@ -16,7 +16,7 @@
     data-rule="VR-023"
     @if ($usesVr028) data-rule-vr028="true" @endif
 >
-    <input type="hidden" name="{{ $inputName }}" value="{{ $jsonValue }}" data-json-output @if ($required) required @endif>
+    <input type="hidden" @if (!$readonly && $inputName !== '') name="{{ $inputName }}" @endif value="{{ $jsonValue }}" data-json-output @if ($required) required @endif>
 
     <div class="json-rows" data-json-rows>
         {{-- One starter row; JS clones it. Schema properties, not hardcoded field names. --}}

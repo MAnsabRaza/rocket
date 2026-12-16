@@ -22,6 +22,12 @@ class DynamicRecordForm extends Component
     public int $edition_id;
     public ?int $record_id;
     public ?int $catalog_version_id;
+    public ?int $standard_id;
+    public ?string $technical_key;
+    public string $formAction;
+    public string $formMethod;
+    public ?string $cancelUrl;
+    public ?string $submitLabel;
     public string $locale;
     public string $moduleKey;
     public string $dir;
@@ -35,6 +41,13 @@ class DynamicRecordForm extends Component
     public ?int $catalogVersionId;
     public string $releaseVersion;
 
+    /** Common fields accepted by RecordController::validatedPayload() as top-level request keys. */
+    private const TOP_LEVEL_FIELDS = [
+        'common_department', 'common_process', 'common_responsible_person',
+        'common_due_date', 'common_effective_date', 'common_expiry_date',
+        'common_risk_level', 'common_version',
+    ];
+
     private CatalogSchemaService $schema;
     private ValidationMapper $mapper;
     private SafeExpressionEvaluator $evaluator;
@@ -45,6 +58,12 @@ class DynamicRecordForm extends Component
         ?int $recordId = null,
         ?int $catalogVersionId = null,
         ?string $locale = null,
+        ?int $standardId = null,
+        ?string $technicalKey = null,
+        ?string $action = null,
+        ?string $method = null,
+        ?string $cancelUrl = null,
+        ?string $submitLabel = null,
     ) {
         $this->module_id = $moduleId;
         $this->edition_id = $editionId;
@@ -59,11 +78,26 @@ class DynamicRecordForm extends Component
         $this->edition = IsoCatalogEdition::find($editionId);
         $this->moduleKey = $this->module?->technical_key ?? '';
         $this->record = $recordId ? Record::find($recordId) : null;
+        $this->standard_id = $standardId ?? $this->record?->standard_id;
+        $this->technical_key = $technicalKey ?? $this->record?->technical_key;
+        $this->formAction = (string) ($action ?? '');
+        $this->formMethod = strtoupper($method ?: 'POST');
+        $this->cancelUrl = $cancelUrl;
+        $this->submitLabel = $submitLabel;
         $this->record_data = (array) ($this->record?->record_data ?? []);
         if ($this->record) {
             $this->record_data['common_status'] = $this->record->status;
+            foreach (['common_department', 'common_process', 'common_responsible_person', 'common_due_date',
+                         'common_effective_date', 'common_expiry_date', 'common_risk_level', 'common_version'] as $column) {
+                if (!isset($this->record_data[$column]) || $this->record_data[$column] === null) {
+                    $this->record_data[$column] = $this->record->getAttribute($column);
+                }
+            }
         } else {
             $this->record_data['common_status'] = 'draft';
+        }
+        if (!isset($this->record_data['common_version']) || $this->record_data['common_version'] === null || $this->record_data['common_version'] === '') {
+            $this->record_data['common_version'] = '1';
         }
 
         $version = $this->schema->pinnedVersion($editionId, $catalogVersionId);
@@ -71,6 +105,23 @@ class DynamicRecordForm extends Component
         $this->releaseVersion = (string)($version?->snapshot['release_version'] ?? '1.0.0');
         $this->fields = $this->schema->fieldsForModule($moduleId, $editionId, $catalogVersionId);
         $this->dir = $this->locale === 'ar' ? 'rtl' : 'ltr';
+    }
+
+    /** Request input name for a catalog field; protected fields are never submitted by name. */
+    public function inputName(IsoCatalogField $field): string
+    {
+        if ($field->isProtected()) return '';
+        $key = (string) $field->technical_key;
+        if (in_array($key, self::TOP_LEVEL_FIELDS, true)) return $key;
+        return 'record_data[' . $key . ']';
+    }
+
+    /** Dotted old-input / error-bag key matching inputName(). */
+    public function inputKey(IsoCatalogField $field): string
+    {
+        $key = (string) $field->technical_key;
+        if (in_array($key, self::TOP_LEVEL_FIELDS, true)) return $key;
+        return 'record_data.' . $key;
     }
 
     public function render()
@@ -124,6 +175,9 @@ class DynamicRecordForm extends Component
     public function fieldValue(IsoCatalogField $field): string
     {
         $value = $this->record_data[$field->technical_key] ?? null;
+        if ($value instanceof \DateTimeInterface) {
+            return $field->data_type === 'datetime' ? $value->format('Y-m-d\TH:i') : $value->format('Y-m-d');
+        }
         if (is_array($value)) return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         return $value === null ? '' : (string)$value;
     }

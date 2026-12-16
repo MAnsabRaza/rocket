@@ -1,4 +1,11 @@
 @php
+    // Authenticated catalog routes use this legacy admin layout without the
+    // AdminAuthenticate middleware that normally shares $authUser globally.
+    $authUser = $authUser ?? (auth()->check() ? auth()->user() : null);
+    $generalSettings = $generalSettings ?? getGeneralSettings();
+    $currency = $currency ?? currencySign();
+    $unReadNotifications = $unReadNotifications ?? collect();
+    $sidebarBeeps = $sidebarBeeps ?? [];
     $rtlLanguages = !empty($generalSettings['rtl_languages']) ? $generalSettings['rtl_languages'] : [];
     $isRtl = ((in_array(mb_strtoupper(app()->getLocale()), $rtlLanguages)) or (!empty($generalSettings['rtl_layout']) and $generalSettings['rtl_layout'] == 1));
     $themeCustomCssAndJs = getThemeCustomCssAndJs();

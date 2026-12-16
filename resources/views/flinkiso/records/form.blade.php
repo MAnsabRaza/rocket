@@ -1,4 +1,55 @@
-<h1>{{ $record ? 'Edit ISO record' : 'Create ISO record' }}</h1><form method="post" action="{{ $record ? route('flinkiso.records.update',$record) : route('flinkiso.records.store') }}">@csrf @if($record) @method('PUT') @else <input type="hidden" name="module_id" value="{{ request('module_id') }}"><input type="hidden" name="standard_id" value="{{ request('standard_id') }}"><input type="hidden" name="edition_id" value="{{ $editionId }}">@endif
-<label>Department <input name="common_department" value="{{ old('common_department',$record?->common_department) }}"></label><label>Process <input name="common_process" value="{{ old('common_process',$record?->common_process) }}"></label><label>Responsible person ID <input name="common_responsible_person" value="{{ old('common_responsible_person',$record?->common_responsible_person) }}"></label><label>Due date <input type="date" name="common_due_date" value="{{ old('common_due_date',$record?->common_due_date?->format('Y-m-d')) }}"></label>
-@foreach($schema['fields'] as $field)<label dir="{{ $schema['direction'] }}">{{ $field['label'] }} @if($field['data_type']==='boolean')<input type="checkbox" name="record_data[{{ $field['technical_key'] }}]" value="1" @checked(data_get($record?->record_data,$field['technical_key']))>@else<input name="record_data[{{ $field['technical_key'] }}]" value="{{ old('record_data.'.$field['technical_key'],data_get($record?->record_data,$field['technical_key'])) }}">@endif</label>@endforeach
-<button type="submit">Save draft</button></form>
+@php
+    $locale = app()->getLocale();
+    $dir = in_array($locale, ['ar', 'ur'], true) ? 'rtl' : 'ltr';
+    $isEdit = $record !== null;
+    $moduleId = $isEdit ? $record->module_id : ($moduleId ?? request('module_id'));
+    $standardId = $isEdit ? $record->standard_id : ($standardId ?? request('standard_id'));
+    $editionId = $isEdit ? $record->edition_id : ($editionId ?? request('edition_id'));
+    $formAction = $isEdit ? route('flinkiso.records.update', $record) : route('flinkiso.records.store');
+    $formMethod = $isEdit ? 'PUT' : 'POST';
+    $cancelUrl = $isEdit ? route('flinkiso.records.show', $record) : route('flinkiso.records.index');
+@endphp
+
+@extends('admin.layouts.app')
+
+@section('content')
+    <div class="flinkiso-records-admin" dir="{{ $dir }}">
+        <section class="section">
+            <div class="section-header d-flex justify-content-between align-items-center">
+                <h1>
+                    {{ $isEdit ? __('flinkiso_catalog.edit') : __('flinkiso_catalog.create') }} — ISO record
+                    @if ($isEdit)
+                        <small class="text-muted"><bdi>{{ $record->technical_key }}</bdi></small>
+                    @endif
+                </h1>
+                <div class="section-header-button">
+                    <a href="{{ $cancelUrl }}" class="btn btn-light">{{ __('flinkiso_catalog.back') }}</a>
+                </div>
+            </div>
+
+            <div class="section-body">
+                @include('flinkiso.records._messages')
+
+                <div class="card">
+                    <div class="card-header">
+                        <h4>{{ $isEdit ? __('flinkiso_catalog.edit') : __('flinkiso_catalog.create') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <x-flinkiso.dynamic-record-form
+                            :module-id="$moduleId"
+                            :edition-id="$editionId"
+                            :record-id="$isEdit ? $record->id : null"
+                            :standard-id="$standardId"
+                            :technical-key="$isEdit ? $record->technical_key : null"
+                            :action="$formAction"
+                            :method="$formMethod"
+                            :cancel-url="$cancelUrl"
+                            :submit-label="__('flinkiso_catalog.save')"
+                            :locale="$locale"
+                        />
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+@endsection
