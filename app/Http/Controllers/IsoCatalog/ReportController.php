@@ -41,9 +41,16 @@ class ReportController extends Controller
             $service = $this->service($id);
             $reports[$id] = ['title' => $service->getTitle(), 'columns' => $service->getColumns(), 'filters' => $service->availableFilters(), 'pdf' => $service->getPdfTemplateId()];
         }
+        // An explicit HTML format must win even when the browser/client sends
+        // an Accept header that Laravel interprets as JSON.
         if ($request && $request->query('format') === 'html') {
             return view('iso-catalog.reports.index', ['reports' => $reports]);
         }
+
+        if ($request && !$request->expectsJson() && $request->query('format') !== 'json') {
+            return redirect()->to($request->fullUrlWithQuery(['format' => 'html']));
+        }
+
         return response()->json(['reports' => $reports]);
     }
 
