@@ -97,6 +97,8 @@
     $canPublish = $user && $user->can('admin_iso_records_publish');
     $canManage = $user && $user->can('admin_iso_records_manage');
     $canReturn = $canReview || $canApprove;
+    $isCreator = $user && $record->common_created_by !== null && (int) $record->common_created_by === (int) $user->getAuthIdentifier();
+    $canOverrideSelfApproval = $user && $user->can('admin_iso_records_approve_override');
     $hasWorkflowAction =
         ($status === 'draft' && $canSubmit)
         || ($status === 'submitted' && ($canReview || $canReturn))
@@ -262,18 +264,31 @@
                                 @endif
 
                                 @if ($status === 'reviewed' && $canApprove)
-                                    <form method="POST" action="{{ route('flinkiso.records.approve', $record) }}" class="mb-3">
-                                        @csrf
-                                        <div class="form-group">
-                                            <label for="approve-comment">{{ __('flinkiso_catalog.review_comment') }}</label>
-                                            <textarea id="approve-comment" name="comment" class="form-control" rows="2" maxlength="4000"></textarea>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="approve-override">Override reason</label>
-                                            <input id="approve-override" type="text" name="override_reason" class="form-control" maxlength="4000" placeholder="Required when approving your own record">
-                                        </div>
-                                        <button type="submit" class="btn btn-success btn-block">Approve</button>
-                                    </form>
+                                    @if ($isCreator && !$canOverrideSelfApproval)
+                                        <p class="text-muted mb-3">
+                                            You created this record. A different user must approve it, or your role needs the
+                                            “Override self-approval” permission.
+                                        </p>
+                                    @else
+                                        <form method="POST" action="{{ route('flinkiso.records.approve', $record) }}" class="mb-3">
+                                            @csrf
+                                            <div class="form-group">
+                                                <label for="approve-comment">{{ __('flinkiso_catalog.review_comment') }}</label>
+                                                <textarea id="approve-comment" name="comment" class="form-control" rows="2" maxlength="4000"></textarea>
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="approve-override">
+                                                    Override reason
+                                                    @if ($isCreator)<span class="text-danger">*</span>@endif
+                                                </label>
+                                                <input id="approve-override" type="text" name="override_reason" class="form-control" maxlength="4000" placeholder="Required when approving your own record" @if ($isCreator) required @endif>
+                                                @if ($isCreator)
+                                                    <small class="form-text text-muted">You are the creator; self-approval requires an override reason and is audited.</small>
+                                                @endif
+                                            </div>
+                                            <button type="submit" class="btn btn-success btn-block">Approve</button>
+                                        </form>
+                                    @endif
                                 @endif
 
                                 @if ($status === 'approved' && $canPublish)

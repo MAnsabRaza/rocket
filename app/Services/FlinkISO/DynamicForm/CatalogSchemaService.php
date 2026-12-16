@@ -6,6 +6,7 @@ use App\Models\IsoCatalogEdition;
 use App\Models\IsoCatalogField;
 use App\Models\IsoCatalogModule;
 use App\Models\IsoCatalogVersion;
+use App\Services\FlinkISO\ReferenceData\ReferenceTableResolver;
 use App\Services\IsoCatalog\CatalogCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -70,8 +71,8 @@ class CatalogSchemaService
         $target = $field->relation_target ?: str_replace('relation:', '', (string) $field->data_type);
         return match ($target) {
             'users' => $this->userOptions(),
-            'departments' => $this->tableOptions('departments', ['name', 'title']),
-            'processes' => $this->tableOptions('processes', ['name', 'title']),
+            'departments' => $this->tableOptions('departments', ['name', 'title', 'caption']),
+            'processes' => $this->tableOptions('processes', ['name', 'title', 'caption']),
             default => [],
         };
     }
@@ -90,11 +91,17 @@ class CatalogSchemaService
     /** @return array<int, array{value:string,label:string}> */
     private function tableOptions(string $table, array $nameColumns): array
     {
-        if (!Schema::hasTable($table)) return [];
-        $nameColumn = collect($nameColumns)->first(fn ($column) => Schema::hasColumn($table, $column)) ?? 'id';
-        $query = DB::table($table)->select('id', $nameColumn . ' as label')->orderBy($nameColumn);
-        if (Schema::hasColumn($table, 'is_active')) $query->where('is_active', true);
-        if (Schema::hasColumn($table, 'deleted_at')) $query->whereNull('deleted_at');
+        $resolver = app(ReferenceTableResolver::class);
+        $schema = $resolver->schema($table);
+        if (!$schema->hasTable($table)) return [];
+        $nameColumn = collect($nameColumns)->first(fn ($column) => $schema->hasColumn($table, $column)) ?? 'id';
+        $query = $resolver->table($table)->select('id', $nameColumn . ' as label')->orderBy($nameColumn);
+        if ($schema->hasColumn($table, 'is_active')) $query->where('is_active', true);
+        if ($schema->hasColumn($table, 'soft_delete')) {
+            $query->where(fn ($q) => $q->where('soft_delete', 0)->orWhereNull('soft_delete'));
+        } elseif ($schema->hasColumn($table, 'deleted_at')) {
+            $query->whereNull('deleted_at');
+        }
         return $query->get()->map(fn ($row) => ['value' => (string) $row->id, 'label' => (string) ($row->label ?: $row->id)])->all();
     }
 }

@@ -50,6 +50,7 @@
             @include('admin.includes.sidebar.users')
 @include('admin.includes.sidebar.iso_overlays')
 @include('admin.includes.sidebar.iso_catalog')
+@include('admin.includes.sidebar.iso_records')
 
             {{-- Forum --}}
             @include('admin.includes.sidebar.forum')

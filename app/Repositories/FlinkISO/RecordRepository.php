@@ -34,12 +34,16 @@ class RecordRepository
         $standard = \App\Models\IsoCatalogStandard::findOrFail($attributes['standard_id'] ?? 0);
         $edition = \App\Models\IsoCatalogEdition::where('standard_id', $standard->id)->findOrFail($attributes['edition_id'] ?? 0);
         $recordData = (array)($attributes['record_data'] ?? []);
-        $recordData = $this->validateRecordData($recordData, $module->technical_key, [
-            'common_status' => self::DRAFT, 'common_created_by' => $actor->getAuthIdentifier(),
-            'common_created_date' => now()->toDateTimeString(), 'common_version' => $attributes['common_version'] ?? '1',
-            'common_department' => $attributes['common_department'] ?? null, 'common_process' => $attributes['common_process'] ?? null,
-            'common_responsible_person' => $attributes['common_responsible_person'] ?? null,
-        ]);
+        $common = array_merge([
+            'common_status' => self::DRAFT,
+            'common_created_by' => $actor->getAuthIdentifier(),
+            'common_created_date' => now()->toDateTimeString(),
+        ], array_intersect_key($attributes, array_flip([
+            'common_department', 'common_process', 'common_responsible_person', 'common_due_date',
+            'common_effective_date', 'common_expiry_date', 'common_risk_level', 'common_version',
+        ])));
+        $common['common_version'] = $common['common_version'] ?? '1';
+        $recordData = $this->validateRecordData($recordData, $module->technical_key, $common);
         return DB::transaction(function () use ($attributes, $actor, $module, $standard, $edition, $recordData) {
             $record = Record::create([
                 'technical_key' => $attributes['technical_key'] ?? (string)Str::uuid(),
@@ -82,6 +86,7 @@ class RecordRepository
                 'common_effective_date' => $attributes['common_effective_date'] ?? $locked->common_effective_date,
                 'common_expiry_date' => $attributes['common_expiry_date'] ?? $locked->common_expiry_date,
                 'common_risk_level' => $attributes['common_risk_level'] ?? $locked->common_risk_level,
+                'common_version' => $attributes['common_version'] ?? $locked->common_version,
                 'record_data' => $data, 'status' => self::DRAFT,
             ])->save();
             if ($before !== self::DRAFT) $this->audit($locked, $actor, 'returned_edit_reopened', $before, self::DRAFT);
@@ -99,6 +104,14 @@ class RecordRepository
         return DB::transaction(function () use ($record, $actor, $overrideReason, $comment) {
             $locked = $this->scopedQuery($actor, 'admin_iso_records_approve')->whereKey($record->id)->lockForUpdate()->firstOrFail();
             $this->assertStatus($locked, [self::REVIEWED]);
+            if ((int) $locked->common_created_by === (int) $actor->getAuthIdentifier()) {
+                if (trim((string) $overrideReason) === '') {
+                    throw ValidationException::withMessages(['override_reason' => 'Self-approval requires an override reason.']);
+                }
+                if (!Gate::forUser($actor)->allows('admin_iso_records_approve_override')) {
+                    throw ValidationException::withMessages(['override_reason' => 'You do not have permission to override self-approval separation of duties. A different approver must approve this record.']);
+                }
+            }
             Gate::forUser($actor)->authorize('approve', [$locked, $overrideReason]);
             $locked->record_data = $this->validateCalculatedValues((array) $locked->record_data, $locked->module->technical_key);
             $old = $locked->status;

@@ -4,6 +4,7 @@ namespace App\Services\IsoCatalog\Reports;
 
 use App\Models\FlinkISO\Record;
 use App\Models\IsoCatalogModule;
+use App\Services\FlinkISO\ReferenceData\ReferenceTableResolver;
 use App\Services\IsoCatalog\RecordScopeService;
 use App\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -146,10 +147,12 @@ abstract class AbstractReportService
     {
         $reference = data_get($record->record_data, 'qms_doc_related_process');
         if ($reference === null || $reference === '') return null;
-        if (!\Illuminate\Support\Facades\Schema::hasTable('processes')) return (string) $reference;
-        $nameColumn = \Illuminate\Support\Facades\Schema::hasColumn('processes', 'name') ? 'name' : 'id';
-        $query = DB::table('processes')->where('id', $reference);
-        if (\Illuminate\Support\Facades\Schema::hasColumn('processes', 'deleted_at')) $query->whereNull('deleted_at');
+        $resolver = app(ReferenceTableResolver::class);
+        $schema = $resolver->schema('processes');
+        if (!$schema->hasTable('processes')) return (string) $reference;
+        $nameColumn = $schema->hasColumn('processes', 'name') ? 'name' : 'id';
+        $query = $resolver->table('processes')->where('id', $reference);
+        if ($schema->hasColumn('processes', 'deleted_at')) $query->whereNull('deleted_at');
         return (string) ($query->value($nameColumn) ?? $reference);
     }
 
