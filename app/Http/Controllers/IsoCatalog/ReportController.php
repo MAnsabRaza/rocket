@@ -33,13 +33,16 @@ class ReportController extends Controller
         'RPT-ASPECT-01' => EnvironmentalAspectsReportService::class,
     ];
 
-    public function index()
+    public function index(?Request $request = null)
     {
         Gate::authorize('admin_iso_records_export');
         $reports = [];
         foreach (array_keys(ReportRegistry::REPORTS) as $id) {
             $service = $this->service($id);
             $reports[$id] = ['title' => $service->getTitle(), 'columns' => $service->getColumns(), 'filters' => $service->availableFilters(), 'pdf' => $service->getPdfTemplateId()];
+        }
+        if ($request && $request->query('format') === 'html') {
+            return view('iso-catalog.reports.index', ['reports' => $reports]);
         }
         return response()->json(['reports' => $reports]);
     }
@@ -84,6 +87,14 @@ class ReportController extends Controller
     {
         Gate::authorize('admin_iso_records_export');
         $data = $this->service($reportId)->build($request->user(), $this->filters($request));
+        if ($request->query('format') === 'html') {
+            return view('iso-catalog.reports.show', [
+                'reportId' => $reportId,
+                'data' => $data,
+                'definition' => ReportRegistry::REPORTS[$reportId] ?? [],
+                'query' => $request->query(),
+            ]);
+        }
         return response()->json($data);
     }
 

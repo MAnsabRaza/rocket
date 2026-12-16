@@ -13,7 +13,7 @@
 
     @can('admin_iso_records_export')
         <li class="{{ request()->routeIs('iso-catalog.reports.*') ? 'active' : '' }}">
-            <a class="nav-link" href="{{ route('iso-catalog.reports.index') }}">
+            <a class="nav-link" href="{{ route('iso-catalog.reports.index', ['format' => 'html']) }}">
                 <i class="fas fa-chart-bar"></i>
                 <span>ISO Reports</span>
             </a>
