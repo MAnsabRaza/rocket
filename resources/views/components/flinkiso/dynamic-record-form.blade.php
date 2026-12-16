@@ -59,6 +59,12 @@
                 $visible = $isVisible($field);
                 $required = $isRequired($field);
                 $protected = $isReadonly($field);
+                $conditionExpression = $requiredCondition($field);
+                $dynamicConditional = $field->required_rule === 'conditional'
+                    && $conditionExpression !== ''
+                    && !str_starts_with($conditionExpression, 'status_in(')
+                    && !str_starts_with($conditionExpression, 'module_in(');
+                $renderField = $visible || $dynamicConditional;
                 $name = $inputName($field);
                 $oldKey = $inputKey($field);
                 $help = $fieldHelp($field);
@@ -80,20 +86,22 @@
                 $isInvalid = $serverError !== '';
             @endphp
 
-            @if ($visible)
+            @if ($renderField)
                 <div
                     class="form-group @if ($isInvalid) has-error @endif"
                     data-field-key="{{ $key }}"
                     data-field-type="{{ $field->data_type }}"
                     data-write-policy="{{ $field->write_policy ?? 'ordinary' }}"
-                    data-required-condition="{{ $requiredCondition($field) }}"
+                    @if ($dynamicConditional) data-conditional-field="true" @endif
+                    @if (!$visible) style="display: none;" @endif
+                    data-required-condition="{{ $conditionExpression }}"
                     data-required="{{ $required ? 'true' : 'false' }}"
                     data-validation="{{ json_encode($validationParameters($field), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}"
                     @if ($field->validationRules->contains(fn ($rule) => $rule->rule_id === 'VR-028')) data-vr028="true" @endif
                 >
                     <label for="flinkiso-field-{{ $key }}" class="font-weight-bold">
                         {{ $label($field) }}
-                        @if ($required) <span class="text-danger" aria-hidden="true">*</span>@endif
+                        <span class="text-danger required-marker" aria-hidden="true" @if (!$required) style="display: none;" @endif>*</span>
                         @if ($protected)
                             <span class="badge badge-secondary ml-1">{{ $systemManagedLabel() }}</span>
                         @endif

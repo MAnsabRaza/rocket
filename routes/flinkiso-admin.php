@@ -48,7 +48,7 @@ Route::prefix('admin/flinkiso/catalog')
         Route::delete('lookups/{lookup}/values/{value}', [LookupController::class, 'destroyValue'])->name('lookups.values.destroy');
     });
 
-Route::prefix('admin/flinkiso/records')->middleware(['auth'])->as('flinkiso.records.')->group(function () {
+Route::prefix('admin/flinkiso/records')->middleware(['auth', \App\Http\Middleware\AdminLocale::class])->as('flinkiso.records.')->group(function () {
     Route::get('/', [RecordController::class, 'index'])->middleware('can:admin_iso_records_list')->name('index');
     Route::get('/create', [RecordController::class, 'create'])->middleware('can:admin_iso_records_manage')->name('create');
     Route::post('/', [RecordController::class, 'store'])->middleware('can:admin_iso_records_manage')->name('store');
