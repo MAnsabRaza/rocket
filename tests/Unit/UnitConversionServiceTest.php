@@ -18,14 +18,16 @@ class UnitConversionServiceTest extends TestCase
     /** @test */
     public function it_converts_kilometers_to_miles()
     {
-        $result = $this->service->convertLength(10, 'km', 'mi');
+        // Corrected configuration expresses road speed as kmh/mph; the legacy
+        // length 'km'/'mi' units are not selectable in the length category.
+        $result = $this->service->convert(10, 'speed', 'kmh', 'mph');
         $this->assertEqualsWithDelta(6.21, $result, 0.01);
     }
 
     /** @test */
     public function it_converts_miles_to_kilometers()
     {
-        $result = $this->service->convertLength(10, 'mi', 'km');
+        $result = $this->service->convert(10, 'speed', 'mph', 'kmh');
         $this->assertEqualsWithDelta(16.09, $result, 0.01);
     }
 
@@ -44,23 +46,23 @@ class UnitConversionServiceTest extends TestCase
     }
 
     /** @test */
-    public function it_converts_square_meters_to_square_feet()
+    public function it_converts_square_meters_to_square_inches()
     {
-        $result = $this->service->convertArea(10, 'sqm', 'sqft');
-        $this->assertEqualsWithDelta(107.64, $result, 0.01);
+        $result = $this->service->convertArea(10, 'm2', 'in2');
+        $this->assertEqualsWithDelta(15500.0, $result, 0.01);
     }
 
     /** @test */
-    public function it_converts_square_feet_to_square_meters()
+    public function it_converts_square_inches_to_square_meters()
     {
-        $result = $this->service->convertArea(100, 'sqft', 'sqm');
-        $this->assertEqualsWithDelta(9.29, $result, 0.01);
+        $result = $this->service->convertArea(10000, 'in2', 'm2');
+        $this->assertEqualsWithDelta(6.45, $result, 0.01);
     }
 
     /** @test */
     public function it_returns_same_value_for_same_unit()
     {
-        $result = $this->service->convertLength(100, 'km', 'km');
+        $result = $this->service->convertLength(100, 'cm', 'cm');
         $this->assertEquals(100, $result);
     }
 
@@ -85,27 +87,28 @@ class UnitConversionServiceTest extends TestCase
     {
         $lengthUnits = $this->service->getAvailableUnits('length');
         $this->assertIsArray($lengthUnits);
-        $this->assertArrayHasKey('km', $lengthUnits);
-        $this->assertArrayHasKey('mi', $lengthUnits);
+        $this->assertArrayHasKey('cm', $lengthUnits);
+        $this->assertArrayHasKey('in', $lengthUnits);
+        $this->assertArrayHasKey('ft', $lengthUnits);
     }
 
     /** @test */
     public function it_gets_base_unit_for_type()
     {
         $baseUnit = $this->service->getBaseUnit('length');
-        $this->assertEquals('km', $baseUnit);
+        $this->assertEquals('cm', $baseUnit);
 
         $baseUnit = $this->service->getBaseUnit('mass');
         $this->assertEquals('kg', $baseUnit);
 
         $baseUnit = $this->service->getBaseUnit('area');
-        $this->assertEquals('sqm', $baseUnit);
+        $this->assertEquals('cm2', $baseUnit);
     }
 
     /** @test */
     public function it_validates_units()
     {
-        $this->assertTrue($this->service->isValidUnit('length', 'km'));
+        $this->assertTrue($this->service->isValidUnit('length', 'cm'));
         $this->assertTrue($this->service->isValidUnit('mass', 'kg'));
         $this->assertFalse($this->service->isValidUnit('length', 'invalid'));
     }

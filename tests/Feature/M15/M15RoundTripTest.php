@@ -84,16 +84,10 @@ class M15RoundTripTest extends TestCase
         $this->assertCount(141, $exported, 'CSV must contain all 141 fields.');
         $this->assertFieldSetIdentical($before, $exported, 'CSV');
 
-        // Genuine import back through the shipped catalog import endpoint.
-        // Two test-side normalisations document shipped format quirks (see
-        // O13); no application behaviour is changed:
-        //  - shipped `lookup_key` references to non-lookup tables need rows;
-        //  - `validation_parameters` NULL exports as an empty cell, but the
-        //    create-only importer runs json_decode on every present cell; an
-        //    explicit JSON `null` preserves null. `null`, not '', is emitted.
+        // Genuine unmodified import back through the shipped catalog import
+        // endpoint. Only the test-side dangling lookup references need their
+        // referential fixtures; the exported file itself is not edited.
         $this->createDanglingLookupPlaceholders();
-        $this->patchCsvEmptyJsonCells($path, ['validation_parameters']);
-        $this->patchCsvEmptyBooleanCells($path, ['editable', 'rtl_rendering', 'audit_required', 'published_once']);
 
         $this->m153DeleteAllFields();
         $this->assertSame(0, DB::table('iso_catalog_fields')->count());
@@ -127,14 +121,9 @@ class M15RoundTripTest extends TestCase
         $this->assertCount(141, $exported, 'XLSX must contain all 141 fields.');
         $this->assertFieldSetIdentical($before, $exported, 'XLSX');
 
-        // Test-side normalisation for documented shipped format quirks; the
-        // exported-row fidelity assertion above runs against the raw XLSX.
+        // Export fidelity is asserted against the raw XLSX; the exact workbook
+        // is then re-imported without editing any empty JSON or boolean cells.
         $this->createDanglingLookupPlaceholders();
-        $this->patchXlsxRoundTrip(
-            $path,
-            ['validation_parameters', 'locale_coverage'],
-            ['editable', 'rtl_rendering', 'audit_required', 'published_once']
-        );
 
         $this->m153DeleteAllFields();
         $upload = new UploadedFile($path, 'fields.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
@@ -145,6 +134,79 @@ class M15RoundTripTest extends TestCase
         $after = $this->m153FieldRows();
         $this->assertCount(141, $after);
         $this->assertFieldSetIdentical($before, $after, 'XLSX re-import', ['status', 'standard_id', 'import_export_key', 'introduced_in_version_id', 'lookup_source', 'lookup_set_id', 'write_policy', 'import_api_rule', 'editable']);
+        foreach ($after as $row) {
+            $this->assertSame('proposed', $row['status'], 'Re-imported fields must be working copies.');
+        }
+    }
+
+    // ---------------------------------------------------------------- RT2b
+    public function testUnmodifiedCsvRoundTrip(): void
+    {
+        $before = $this->m153FieldRows();
+        $this->createDanglingLookupPlaceholders();
+
+        // Export once and keep the exact bytes; nothing is rewritten below.
+        $response = $this->get(route('admin.flinkiso.catalog.export', ['entity' => 'fields', 'format' => 'csv']));
+        $response->assertOk();
+        $path = $this->tmp . '/unmodified-fields.csv';
+        file_put_contents($path, $response->streamedContent());
+
+        $this->m153DeleteAllFields();
+        $this->assertSame(0, DB::table('iso_catalog_fields')->count());
+
+        $upload = new UploadedFile($path, 'unmodified-fields.csv', 'text/csv', null, true);
+        $import = $this->post(route('admin.flinkiso.catalog.import', ['entity' => 'fields']), ['file' => $upload], ['Accept' => 'application/json']);
+        $import->assertOk();
+        $this->assertSame(141, (int) $import->json('imported'));
+
+        $after = $this->m153FieldRows();
+        $this->assertCount(141, $after, 'Unmodified CSV re-import must restore 141 fields.');
+        $this->assertFieldSetIdentical($before, $after, 'Unmodified CSV re-import', [
+            'status', 'standard_id', 'import_export_key', 'introduced_in_version_id',
+            'lookup_source', 'lookup_set_id', 'write_policy', 'import_api_rule', 'editable',
+        ]);
+        $this->assertSame(
+            array_map(fn ($row) => (int) $row['rtl_rendering'], $before),
+            array_map(fn ($row) => (int) $row['rtl_rendering'], $after),
+            'Unmodified CSV re-import must preserve rtl_rendering for every field.'
+        );
+        foreach ($after as $row) {
+            $this->assertSame('proposed', $row['status'], 'Re-imported fields must be working copies.');
+        }
+    }
+
+    // ---------------------------------------------------------------- RT2c
+    public function testUnmodifiedXlsxRoundTrip(): void
+    {
+        $before = $this->m153FieldRows();
+        $this->createDanglingLookupPlaceholders();
+
+        // Export once and keep the exact workbook; nothing is rewritten below.
+        $response = $this->get(route('admin.flinkiso.catalog.export', ['entity' => 'fields', 'format' => 'xlsx']));
+        $response->assertOk();
+        $path = $this->tmp . '/unmodified-fields.xlsx';
+        copy($response->baseResponse->getFile()->getPathname(), $path);
+        $this->assertFileExists($path);
+
+        $this->m153DeleteAllFields();
+        $this->assertSame(0, DB::table('iso_catalog_fields')->count());
+
+        $upload = new UploadedFile($path, 'unmodified-fields.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+        $import = $this->post(route('admin.flinkiso.catalog.import', ['entity' => 'fields']), ['file' => $upload], ['Accept' => 'application/json']);
+        $import->assertOk();
+        $this->assertSame(141, (int) $import->json('imported'));
+
+        $after = $this->m153FieldRows();
+        $this->assertCount(141, $after, 'Unmodified XLSX re-import must restore 141 fields.');
+        $this->assertFieldSetIdentical($before, $after, 'Unmodified XLSX re-import', [
+            'status', 'standard_id', 'import_export_key', 'introduced_in_version_id',
+            'lookup_source', 'lookup_set_id', 'write_policy', 'import_api_rule', 'editable',
+        ]);
+        $this->assertSame(
+            array_map(fn ($row) => (int) $row['rtl_rendering'], $before),
+            array_map(fn ($row) => (int) $row['rtl_rendering'], $after),
+            'Unmodified XLSX re-import must preserve rtl_rendering (NULL cells must not reach the NOT NULL column).'
+        );
         foreach ($after as $row) {
             $this->assertSame('proposed', $row['status'], 'Re-imported fields must be working copies.');
         }
@@ -786,153 +848,6 @@ class M15RoundTripTest extends TestCase
         fclose($handle);
 
         return $rows;
-    }
-
-    /** Convert empty string cells in the named JSON columns to an explicit JSON `null`. */
-    private function patchCsvEmptyJsonCells(string $path, array $columns): void
-    {
-        $handle = fopen($path, 'rb');
-        if (!$handle) {
-            return;
-        }
-        $header = fgetcsv($handle);
-        if (!$header) {
-            fclose($handle);
-            return;
-        }
-        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
-        $rows = [];
-        while (($values = fgetcsv($handle)) !== false) {
-            if ($values === [null]) {
-                continue;
-            }
-            $rows[] = $values;
-        }
-        fclose($handle);
-
-        $indexes = [];
-        foreach ($columns as $column) {
-            $index = array_search($column, $header, true);
-            if ($index !== false) {
-                $indexes[] = $index;
-            }
-        }
-        if ($indexes === []) {
-            return;
-        }
-
-        $out = fopen($path, 'w+b');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, $header);
-        foreach ($rows as $row) {
-            foreach ($indexes as $index) {
-                if (array_key_exists($index, $row) && trim((string) $row[$index]) === '') {
-                    $row[$index] = 'null';
-                }
-            }
-            fputcsv($out, $row);
-        }
-        fclose($out);
-    }
-
-    /** Convert empty string cells in the named boolean columns to an explicit `0`. */
-    private function patchCsvEmptyBooleanCells(string $path, array $columns): void
-    {
-        // Reuse the CSV rewriter by delegating to a symmetric reader/writer.
-        $handle = fopen($path, 'rb');
-        if (!$handle) {
-            return;
-        }
-        $header = fgetcsv($handle);
-        if (!$header) {
-            fclose($handle);
-            return;
-        }
-        $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $header[0]);
-        $rows = [];
-        while (($values = fgetcsv($handle)) !== false) {
-            if ($values === [null]) {
-                continue;
-            }
-            $rows[] = $values;
-        }
-        fclose($handle);
-
-        $indexes = [];
-        foreach ($columns as $column) {
-            $index = array_search($column, $header, true);
-            if ($index !== false) {
-                $indexes[] = $index;
-            }
-        }
-        if ($indexes === []) {
-            return;
-        }
-
-        $out = fopen($path, 'w+b');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, $header);
-        foreach ($rows as $row) {
-            foreach ($indexes as $index) {
-                if (array_key_exists($index, $row) && trim((string) $row[$index]) === '') {
-                    $row[$index] = '0';
-                }
-            }
-            fputcsv($out, $row);
-        }
-        fclose($out);
-    }
-
-    /** Convert empty JSON cells to JSON `null` and empty boolean cells to `0` in a shipped XLSX. */
-    private function patchXlsxRoundTrip(string $path, array $jsonColumns, array $boolColumns): void
-    {
-        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
-        $sheet = $spreadsheet->getActiveSheet();
-        $matrix = $sheet->toArray('', true, true, false);
-        if (!$matrix) {
-            return;
-        }
-        $header = array_map('strval', array_shift($matrix));
-        $jsonIndexes = [];
-        foreach ($jsonColumns as $column) {
-            $index = array_search($column, $header, true);
-            if ($index !== false) {
-                $jsonIndexes[] = $index;
-            }
-        }
-        $boolIndexes = [];
-        foreach ($boolColumns as $column) {
-            $index = array_search($column, $header, true);
-            if ($index !== false) {
-                $boolIndexes[] = $index;
-            }
-        }
-
-        // Rewrite with a fresh sheet preserving header + rows.
-        $fresh = new Spreadsheet();
-        $out = $fresh->getActiveSheet();
-        $out->fromArray([$header], null, 'A1');
-        $r = 2;
-        foreach ($matrix as $row) {
-            if ($row === [null]) {
-                continue;
-            }
-            $row = array_pad($row, count($header), null);
-            $row = array_slice($row, 0, count($header));
-            foreach ($jsonIndexes as $index) {
-                if (trim((string) ($row[$index] ?? '')) === '') {
-                    $row[$index] = 'null';
-                }
-            }
-            foreach ($boolIndexes as $index) {
-                if (trim((string) ($row[$index] ?? '')) === '') {
-                    $row[$index] = '0';
-                }
-            }
-            $out->fromArray([$row], null, 'A' . $r);
-            $r++;
-        }
-        (new XlsxWriter($fresh))->save($path);
     }
 
     /** Fill shipped dangling `lookup_key` references with test-only lookups. */

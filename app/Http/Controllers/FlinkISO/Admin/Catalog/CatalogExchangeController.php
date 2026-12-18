@@ -43,21 +43,23 @@ class CatalogExchangeController extends Controller
         if (count($rows) > CatalogImportExportService::MAX_ROWS) return back()->withErrors(['file' => __('flinkiso_catalog.too_many_rows')]);
         if (!$rows) return $this->failureReport([['row' => 1, 'error' => __('flinkiso_catalog.no_import_rows')]]);
         $allowed = array_diff(Schema::getColumnListing($table), ['id', 'created_at', 'updated_at']);
+        $jsonColumns = match ($entity) {
+            'modules' => ['name', 'description'], 'field-groups' => ['name'], 'clauses' => ['title'],
+            'fields' => ['validation_parameters', 'locale_coverage'], 'lookups', 'lookup-values' => ['label_key'],
+            'validation-rules' => ['parameters'], default => [],
+        };
+        // Empty export cells carry no type information: booleans are printed as
+        // '' for false, JSON nulls as '', and nullable columns as ''. Normalise
+        // them from the table's own column metadata so an unmodified export can
+        // be re-imported without hand-editing cells.
+        $columnMeta = collect(DB::select('SHOW COLUMNS FROM `' . $table . '`'))->keyBy('Field');
+        $booleanColumns = $columnMeta->filter(fn ($column) => preg_match('/^tinyint\(1\)/i', (string) $column->Type) === 1)->keys()->all();
+        $nullableColumns = $columnMeta->filter(fn ($column) => strtoupper((string) $column->Null) === 'YES')->keys()->all();
+        $integerColumns = $columnMeta->filter(fn ($column) => preg_match('/^(?:tinyint|smallint|mediumint|int|bigint|decimal)\b/i', (string) $column->Type) === 1 && preg_match('/^tinyint\(1\)/i', (string) $column->Type) !== 1)->keys()->all();
         $errors = []; $prepared = []; $seen = [];
         foreach ($rows as $index => $row) {
             $rowNumber = $index + 2;
-            $jsonColumns = match ($entity) {
-                'modules' => ['name', 'description'], 'field-groups' => ['name'], 'clauses' => ['title'],
-                'fields' => ['validation_parameters', 'locale_coverage'], 'lookups', 'lookup-values' => ['label_key'],
-                'validation-rules' => ['parameters'], default => [],
-            };
-            foreach ($jsonColumns as $jsonColumn) {
-                if (isset($row[$jsonColumn]) && is_string($row[$jsonColumn])) {
-                    $decoded = json_decode($row[$jsonColumn], true);
-                    if (json_last_error() !== JSON_ERROR_NONE) $errors[] = ['row' => $rowNumber, 'error' => __('flinkiso_catalog.invalid_json_column', ['column' => $jsonColumn])];
-                    else $row[$jsonColumn] = $decoded;
-                }
-            }
+            $row = $this->normalizeImportRow($row, $jsonColumns, $booleanColumns, $nullableColumns, $integerColumns, $columnMeta, $errors, $rowNumber);
             if ($entity === 'fields' && isset($row['data_type']) && preg_match('/^relation:(users|departments|processes)$/', (string)$row['data_type'], $relationMatch)) {
                 $row['relation_target'] = $row['relation_target'] ?? $relationMatch[1];
             }
@@ -100,6 +102,79 @@ class CatalogExchangeController extends Controller
             'validation-rules' => ['rule_id' => ['required', 'string', 'max:32', 'unique:iso_catalog_validation_rules,rule_id'], 'rule_type' => ['required', 'string', 'max:64'], 'parameters' => ['nullable', 'array']],
             default => throw new \InvalidArgumentException('Unsupported catalog entity for import.'),
         };
+    }
+
+    /**
+     * Turn exported empty cells into valid database values.
+     *
+     * The CSV/XLSX exporters render an empty cell for a NULL value and for a
+     * false boolean, and XLSX additionally yields a real null for an empty
+     * cell. Without this step a direct re-import fails: rtl_rendering (NOT
+     * NULL) receives NULL, and an empty JSON column fails json_decode.
+     *
+     * @param array<int, string> $jsonColumns
+     * @param array<int, string> $booleanColumns
+     * @param array<int, string> $nullableColumns
+     * @param array<int, string> $integerColumns
+     * @param \Illuminate\Support\Collection<string, object> $columnMeta
+     * @param array<int, array{row:int, error:string}> $errors
+     */
+    private function normalizeImportRow(
+        array $row,
+        array $jsonColumns,
+        array $booleanColumns,
+        array $nullableColumns,
+        array $integerColumns,
+        $columnMeta,
+        array &$errors,
+        int $rowNumber
+    ): array {
+        foreach ($jsonColumns as $column) {
+            if (!array_key_exists($column, $row)) continue;
+            $value = $row[$column];
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                $row[$column] = null;
+                continue;
+            }
+            if (is_string($value)) {
+                $decoded = json_decode($value, true);
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    $errors[] = ['row' => $rowNumber, 'error' => __('flinkiso_catalog.invalid_json_column', ['column' => $column])];
+                    continue;
+                }
+                $row[$column] = $decoded;
+            }
+        }
+
+        foreach ($booleanColumns as $column) {
+            if (!array_key_exists($column, $row)) continue;
+            $value = $row[$column];
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                // The exporter prints boolean false as an empty cell.
+                $row[$column] = false;
+                continue;
+            }
+            if (is_string($value)) {
+                $normalized = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+                if ($normalized !== null) $row[$column] = $normalized;
+            }
+        }
+
+        foreach ($nullableColumns as $column) {
+            if (in_array($column, $jsonColumns, true) || in_array($column, $booleanColumns, true)) continue;
+            if (array_key_exists($column, $row) && $row[$column] === '') $row[$column] = null;
+        }
+
+        foreach ($integerColumns as $column) {
+            if (!array_key_exists($column, $row)) continue;
+            $value = $row[$column];
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                $default = $columnMeta->get($column)?->Default;
+                $row[$column] = $default !== null ? (int) $default : null;
+            }
+        }
+
+        return $row;
     }
 
     private function readRows($file): array
